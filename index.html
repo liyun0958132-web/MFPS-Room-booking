@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新竹市北區民富國民小學 115學年度資源班教室預約系統</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans TC & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        /* 自訂捲軸樣式，讓課表橫向捲動更順暢美觀 */
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* 凍結首欄與表頭 */
+        .sticky-col {
+            position: sticky;
+            left: 0;
+            z-index: 20;
+        }
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+        }
+        .sticky-corner {
+            position: sticky;
+            top: 0;
+            left: 0;
+            z-index: 40;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-white/15 p-2.5 rounded-xl backdrop-blur-sm border border-white/20">
+                        <i data-lucide="school" class="w-7 h-7 text-white"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-xs font-medium bg-amber-400/20 text-amber-100 border border-amber-300/30 px-2 py-0.5 rounded-full">115學年度</span>
+                            <button type="button" onclick="openCloudSettingsModal()" id="syncStatusBadge" title="點擊設定 Google 試算表雲端同步" class="text-xs font-medium bg-emerald-900/40 hover:bg-emerald-900/60 text-emerald-100 border border-white/15 px-2.5 py-0.5 rounded-full flex items-center gap-1.5 transition cursor-pointer">
+                                <span class="w-2 h-2 rounded-full bg-amber-400" id="syncDot"></span>
+                                <span id="syncText">本機離線模式（點擊設定雲端）</span>
+                                <i data-lucide="settings" class="w-3 h-3 opacity-80"></i>
+                            </button>
+                        </div>
+                        <h1 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight mt-0.5">
+                            新竹市北區民富國民小學 資源班教室預約系統
+                        </h1>
+                    </div>
+                </div>
+
+                <!-- 頂部功能按鈕區 -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openBookingModal()" class="bg-white text-teal-700 hover:bg-teal-50 active:scale-95 transition font-semibold px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5 text-sm cursor-pointer">
+                        <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                        <span>新增預約</span>
+                    </button>
+                    <button id="manualSyncBtn" onclick="fetchCloudBookings(true)" class="hidden bg-teal-800/60 hover:bg-teal-800 text-white border border-teal-400/30 transition font-medium px-3 py-2.5 rounded-xl flex items-center gap-1.5 text-sm cursor-pointer" title="立即向 Google 試算表同步最新預約">
+                        <i data-lucide="refresh-cw" id="manualSyncIcon" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">立即同步</span>
+                    </button>
+                    <button onclick="openCloudSettingsModal()" class="bg-teal-800/60 hover:bg-teal-800 text-white border border-teal-400/30 transition font-medium px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 text-sm cursor-pointer">
+                        <i data-lucide="cloud" class="w-4 h-4"></i>
+                        <span>雲端同步 / 分享</span>
+                    </button>
+                    <button onclick="openBackupModal()" class="bg-teal-800/60 hover:bg-teal-800 text-white border border-teal-400/30 transition font-medium px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 text-sm cursor-pointer">
+                        <i data-lucide="database-backup" class="w-4 h-4"></i>
+                        <span>匯入 / 匯出</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- 分頁切換與日期控制列 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            
+            <!-- 檢視模式切換分頁 -->
+            <div class="flex bg-slate-100 p-1 rounded-xl self-start">
+                <button id="tabMatrix" onclick="switchTab('matrix')" class="px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-white text-teal-700 shadow-sm cursor-pointer">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                    <span>每日教室總覽表</span>
+                </button>
+                <button id="tabList" onclick="switchTab('list')" class="px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 text-slate-600 hover:text-slate-900 cursor-pointer">
+                    <i data-lucide="list-filter" class="w-4 h-4"></i>
+                    <span>預約清單與查詢</span>
+                    <span id="totalBookingCount" class="bg-teal-100 text-teal-800 text-xs px-2 py-0.5 rounded-full font-bold">0</span>
+                </button>
+            </div>
+
+            <!-- 日期選擇與快速切換 (總覽表模式顯示) -->
+            <div id="dateControls" class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <div class="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200/70">
+                    <button onclick="changeDate(-1)" title="前一天" class="p-2 hover:bg-white rounded-lg text-slate-600 hover:text-teal-700 transition cursor-pointer">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="setToday()" class="px-3 py-1.5 text-xs font-semibold text-teal-700 hover:bg-white rounded-lg transition cursor-pointer">
+                        今天
+                    </button>
+                    <button onclick="changeDate(1)" title="後一天" class="p-2 hover:bg-white rounded-lg text-slate-600 hover:text-teal-700 transition cursor-pointer">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div class="relative flex items-center">
+                    <input type="date" id="selectedDateInput" onchange="handleDateChange(this.value)" class="bg-white border border-slate-300 text-slate-800 text-sm font-semibold rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 block px-3.5 py-2 shadow-sm cursor-pointer">
+                </div>
+
+                <div id="dayOfWeekBadge" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-teal-50 text-teal-800 border border-teal-200 flex items-center gap-1.5">
+                    <i data-lucide="calendar" class="w-4 h-4 text-teal-600"></i>
+                    <span id="dayOfWeekText">星期一</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 週末提醒橫幅 (週六/週日自動顯示) -->
+        <div id="weekendAlert" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start sm:items-center gap-3 text-amber-800">
+            <i data-lucide="info" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5 sm:mt-0"></i>
+            <div class="text-sm">
+                <span class="font-bold">假日提醒：</span>您目前選擇的是<span id="weekendDayName" class="font-bold underline mx-1">週末</span>，當日無排定固定原課表，所有教室與時段皆開放老師登記預約使用。
+            </div>
+        </div>
+
+        <!-- 分頁 1：每日 9 間教室總覽矩陣表 -->
+        <section id="viewMatrix" class="space-y-4">
+            <!-- 圖例說明 -->
+            <div class="flex flex-wrap items-center justify-between gap-3 px-1">
+                <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-4 h-4 rounded bg-emerald-50 border border-emerald-300 flex items-center justify-center text-emerald-600 font-bold text-[10px]">+</span>
+                        <span class="text-slate-600 font-medium">空堂（點擊可直接預約）</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-4 h-4 rounded bg-slate-200/90 border border-slate-300 flex items-center justify-center text-slate-500">
+                            <i data-lucide="lock" class="w-2.5 h-2.5"></i>
+                        </span>
+                        <span class="text-slate-600 font-medium">固定課表（不可預約）</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-4 h-4 rounded bg-sky-100 border border-sky-400"></span>
+                        <span class="text-slate-600 font-medium">已預約（點擊檢視/取消）</span>
+                    </div>
+                </div>
+                <div class="text-xs text-slate-400 hidden sm:block">
+                    提示：左右滑動表格可檢視全部 9 間教室
+                </div>
+            </div>
+
+            <!-- 課表矩陣容器 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto custom-scrollbar max-h-[72vh]">
+                    <table class="w-full border-collapse text-left min-w-[980px]">
+                        <thead>
+                            <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 text-sm">
+                                <th class="sticky-corner bg-slate-100 py-3.5 px-4 font-bold border-r border-slate-200 w-36 text-center shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)]">
+                                    節次 / 時間
+                                </th>
+                                <!-- 9間教室表頭由 JS 動態生成 -->
+                                <th class="sticky-header bg-slate-100 py-3 px-2 font-bold text-center border-r border-slate-200 min-w-[105px]">A1 教室</th>
+                                <th class="sticky-header bg-slate-100 py-3 px-2 font-bold text-center border-r border-slate-200 min-w-[105px]">A2 教室</th>
+                                <th class="sticky-header bg-slate-100 py-3 px-2 font-bold text-center border-r border-slate-200 min-w-[105px]">B1 教室</th>
+                                <th class="sticky-header bg-slate-100 py-3 px-2 font-bold text-center border-r border-slate-200 min-w-[105px]">B2 教室</th>
+                                <th class="sticky-header bg-slate-100 py-3 px-2 font-bold text-center border-r border-slate-200 min-w-[105px]">C1 教室</th>
+                                <th class="sticky-header bg-slate-100 py-3 px-2 font-bold text-center border-r border-slate-200 min-w-[105px]">C2 教室</th>
+                                <th class="sticky-header bg-slate-100 py-3 px-2 font-bold text-center border-r border-slate-200 min-w-[105px]">D1 教室</th>
+                                <th class="sticky-header bg-slate-100 py-3 px-2 font-bold text-center border-r border-slate-200 min-w-[105px]">D2 教室</th>
+                                <th class="sticky-header bg-teal-50/90 text-teal-900 py-3 px-2 font-bold text-center min-w-[115px]">知動教室</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scheduleMatrixBody" class="divide-y divide-slate-200 text-sm">
+                            <!-- 由 JavaScript 動態渲染 11 個節次列 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 分頁 2：所有預約清單與篩選查詢 -->
+        <section id="viewList" class="hidden space-y-4">
+            <!-- 篩選工具列 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">預約人員</label>
+                        <select id="filterTeacher" onchange="renderBookingList()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                            <option value="">全部人員</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">預約教室</label>
+                        <select id="filterRoom" onchange="renderBookingList()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                            <option value="">全部教室</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">使用目的</label>
+                        <select id="filterPurpose" onchange="renderBookingList()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                            <option value="">全部目的</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">指定日期 (選填)</label>
+                        <input type="date" id="filterDate" onchange="renderBookingList()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                    </div>
+                    <div class="flex items-end">
+                        <button onclick="resetFilters()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2 px-4 rounded-xl text-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            <span>清除篩選條件</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 預約紀錄列表卡片/表格 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
+                                <th class="py-3.5 px-4">預約日期</th>
+                                <th class="py-3.5 px-4">教室</th>
+                                <th class="py-3.5 px-4">節次與時間</th>
+                                <th class="py-3.5 px-4">預約人員</th>
+                                <th class="py-3.5 px-4">使用目的</th>
+                                <th class="py-3.5 px-4">備註說明</th>
+                                <th class="py-3.5 px-4 text-right">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bookingListBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- 由 JavaScript 動態渲染 -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="emptyListState" class="hidden py-12 px-4 text-center">
+                    <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                        <i data-lucide="calendar-x" class="w-6 h-6"></i>
+                    </div>
+                    <p class="text-slate-600 font-semibold">目前沒有符合條件的預約紀錄</p>
+                    <p class="text-slate-400 text-xs mt-1">您可以點擊右上角「新增預約」或回到總覽表點擊空堂登記</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <div>新竹市北區民富國民小學 資源班教室管理與預約系統（115學年度課表版）</div>
+            <div class="flex items-center gap-3">
+                <span id="footerSyncInfo">資料儲存於本機瀏覽器</span>
+                <span>•</span>
+                <span id="footerRecordCount">目前共有 0 筆預約紀錄</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== 彈窗 1：新增預約表單 Modal ==================== -->
+    <div id="bookingModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xl overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
+            <!-- Modal 標題 -->
+            <div class="bg-teal-700 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="calendar-plus" class="w-5 h-5"></i>
+                    <h3 class="text-lg font-bold">預約資源班教室</h3>
+                </div>
+                <button onclick="closeBookingModal()" class="text-teal-100 hover:text-white p-1 rounded-lg transition cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal 表單內容 -->
+            <form id="bookingForm" onsubmit="submitBooking(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- 預約教室 -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">1. 預約教室 <span class="text-rose-500">*</span></label>
+                        <select id="formRoom" required onchange="updatePeriodCheckboxes()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                            <!-- JS 填充 -->
+                        </select>
+                    </div>
+
+                    <!-- 預約日期 -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">2. 預約日期 <span class="text-rose-500">*</span></label>
+                        <div class="flex items-center gap-2">
+                            <input type="date" id="formDate" required onchange="updatePeriodCheckboxes()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                            <span id="formDayBadge" class="shrink-0 px-2.5 py-2.5 rounded-xl bg-teal-50 text-teal-800 text-xs font-bold border border-teal-200">
+                                週一
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 預約節次（支援多選與即時衝突偵測） -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-sm font-bold text-slate-700">3. 預約節次（可多選） <span class="text-rose-500">*</span></label>
+                        <span class="text-xs text-slate-500">灰色鎖定為固定課表或已預約時段</span>
+                    </div>
+                    <div id="periodCheckboxesContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-56 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200 custom-scrollbar">
+                        <!-- JS 動態生成 11 個時段核取方塊 -->
+                    </div>
+                    <div id="conflictWarningBox" class="hidden mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+                        <span id="conflictWarningText">請至少選擇一個可預約的節次。</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- 預約人員 -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">4. 預約人員 <span class="text-rose-500">*</span></label>
+                        <select id="formTeacher" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                            <option value="" disabled selected>請選擇老師...</option>
+                            <!-- JS 填充 -->
+                        </select>
+                    </div>
+
+                    <!-- 使用目的 -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">5. 使用目的 <span class="text-rose-500">*</span></label>
+                        <select id="formPurpose" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                            <option value="" disabled selected>請選擇使用目的...</option>
+                            <!-- JS 填充 -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 備註說明 -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">6. 備註說明（選填）</label>
+                    <input type="text" id="formNote" placeholder="例如：五年級IEP會議、個別測驗、需使用投影機..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                </div>
+
+                <!-- 表單按鈕 -->
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                    <button type="button" onclick="closeBookingModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold text-sm transition cursor-pointer">
+                        取消
+                    </button>
+                    <button type="submit" id="submitBookingBtn" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>確認送出預約</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== 彈窗 2：檢視預約詳情與取消 Modal ==================== -->
+    <div id="detailModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div class="bg-sky-700 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="calendar-check" class="w-5 h-5"></i>
+                    <h3 class="text-lg font-bold">教室預約詳細資訊</h3>
+                </div>
+                <button onclick="closeDetailModal()" class="text-sky-100 hover:text-white p-1 rounded-lg transition cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4" id="detailModalContent">
+                <!-- JS 動態填入詳情 -->
+            </div>
+
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+                <button type="button" id="deleteBookingBtn" onclick="confirmDeleteCurrentBooking()" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-sm transition flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>取消此筆預約</span>
+                </button>
+                <button type="button" onclick="closeDetailModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm transition cursor-pointer">
+                    關閉
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 彈窗 3：資料備份與匯入/匯出 Modal ==================== -->
+    <div id="backupModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div class="bg-slate-800 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="database-backup" class="w-5 h-5 text-teal-400"></i>
+                    <h3 class="text-lg font-bold">預約資料備份與匯入 / 匯出</h3>
+                </div>
+                <button onclick="closeBackupModal()" class="text-slate-300 hover:text-white p-1 rounded-lg transition cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <div class="bg-teal-50 border border-teal-200 rounded-xl p-3.5 text-xs text-teal-900 leading-relaxed">
+                    <p class="font-bold mb-1 flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-4 h-4 text-teal-600"></i>
+                        資料匯出與還原說明
+                    </p>
+                    <p>您可隨時匯出 Excel / CSV 報表供學期統計，或匯出 JSON 檔案作為本地備份。若要讓多位老師跨裝置即時共用同一份資料，請使用頂部的「雲端同步 / 分享」設定 Google 試算表同步。</p>
+                </div>
+
+                <!-- 匯出區 -->
+                <div class="space-y-2">
+                    <h4 class="text-sm font-bold text-slate-700">1. 匯出預約紀錄</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button onclick="exportToCSV()" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-sm transition cursor-pointer">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                            <span>匯出 Excel / CSV 報表</span>
+                        </button>
+                        <button onclick="exportToJSON()" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-semibold text-sm transition cursor-pointer">
+                            <i data-lucide="file-json" class="w-4 h-4"></i>
+                            <span>匯出 JSON 系統備份</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 匯入區 -->
+                <div class="space-y-2 pt-3 border-t border-slate-200">
+                    <h4 class="text-sm font-bold text-slate-700">2. 從 JSON 備份檔匯入還原</h4>
+                    <p class="text-xs text-slate-500">選擇先前匯出的 <code class="bg-slate-100 px-1 rounded">.json</code> 備份檔，系統將自動略過衝突時段並匯入有效預約。</p>
+                    <label class="mt-2 flex flex-col items-center justify-center w-full h-24 border-2 border-slate-300 border-dashed rounded-xl cursor-pointer bg-slate-50 hover:bg-slate-100 transition">
+                        <div class="flex flex-col items-center justify-center pt-4 pb-5">
+                            <i data-lucide="upload-cloud" class="w-6 h-6 text-slate-400 mb-1"></i>
+                            <p class="text-xs text-slate-600 font-semibold">點擊選擇 JSON 備份檔案匯入</p>
+                        </div>
+                        <input type="file" id="importJsonInput" accept=".json" onchange="handleImportJSON(event)" class="hidden" />
+                    </label>
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button onclick="closeBackupModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-sm font-semibold hover:bg-slate-900 transition cursor-pointer">
+                    完成
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 彈窗 4：Google 試算表雲端同步設定與 Apps Script 程式碼 Modal ==================== -->
+    <div id="cloudSettingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
+            <!-- Modal 標題 -->
+            <div class="bg-gradient-to-r from-teal-700 to-emerald-700 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="cloud-cog" class="w-5 h-5"></i>
+                    <h3 class="text-lg font-bold">Google 試算表雲端同步設定與分享</h3>
+                </div>
+                <button onclick="closeCloudSettingsModal()" class="text-teal-100 hover:text-white p-1 rounded-lg transition cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5 max-h-[82vh] overflow-y-auto custom-scrollbar">
+                <!-- 步驟 1：貼入 Apps Script 網址 -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label for="gasUrlInput" class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                            <span class="w-5 h-5 rounded-full bg-teal-600 text-white text-xs flex items-center justify-center font-bold">1</span>
+                            貼上 Google Apps Script 網路應用程式網址
+                        </label>
+                        <span id="modalConnectionBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                            尚未設定雲端網址
+                        </span>
+                    </div>
+                    <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/您的部署ID/exec" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 font-mono">
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <button type="button" onclick="saveGasUrl()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm transition flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                            <i data-lucide="check-circle" class="w-4 h-4"></i>
+                            <span>儲存並測試連線</span>
+                        </button>
+                        <button type="button" onclick="clearGasUrl()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-300 font-semibold text-sm transition cursor-pointer">
+                            清除網址（切回本機模式）
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 步驟 2：一鍵複製共用連結給資源班同仁 -->
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-2.5">
+                    <div class="text-sm font-bold text-emerald-900 flex items-center gap-1.5">
+                        <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center font-bold">2</span>
+                        分享共用連結給資源班老師（自動夾帶雲端設定）
+                    </div>
+                    <p class="text-xs text-emerald-800 leading-relaxed">
+                        設定完成後，點擊下方按鈕複製專屬網址傳到 LINE 群組。同仁打開該連結時會<strong>自動帶入雲端試算表連線參數</strong>，無需重複設定即可直接查看與預約！
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="shareLinkPreview" readonly class="flex-1 bg-white border border-emerald-200 rounded-xl px-3 py-2 text-xs text-slate-600 font-mono select-all">
+                        <button type="button" onclick="copyShareLink()" class="shrink-0 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            <span>複製共用連結</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 步驟 3：Apps Script 部署教學與一鍵複製程式碼 -->
+                <div class="border border-slate-200 rounded-2xl overflow-hidden">
+                    <div class="bg-slate-100 px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                            <i data-lucide="code-2" class="w-4 h-4 text-teal-700"></i>
+                            <span>Google Apps Script 後端程式碼（首次建置用）</span>
+                        </div>
+                        <button type="button" onclick="copyAppsScriptCode()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                            <i data-lucide="clipboard-copy" class="w-3.5 h-3.5"></i>
+                            <span>一鍵複製程式碼</span>
+                        </button>
+                    </div>
+                    <div class="p-4 bg-white space-y-3">
+                        <ol class="text-xs text-slate-600 space-y-1.5 list-decimal list-inside leading-relaxed">
+                            <li>建立一個新的 <strong>Google 試算表</strong>（無需手動建欄位，程式會自動建立 <code class="bg-slate-100 px-1 rounded text-slate-800">reservations</code> 工作表與標題列）。</li>
+                            <li>點選試算表上方選單 <strong>「擴充功能」→「Apps Script」</strong>，清空預設內容並貼上下方程式碼後按儲存。</li>
+                            <li>點擊右上角 <strong>「部署」→「新增部署作業」</strong>，類型選 <strong>「網頁應用程式」</strong>。</li>
+                            <li>執行身分選 <strong>「我」</strong>，誰可以存取選 <strong>「所有人」</strong>，完成授權後複製產生的 <code class="bg-slate-100 px-1 rounded text-slate-800">exec</code> 網址貼回上方即可。</li>
+                        </ol>
+                        <pre id="appsScriptCodeBlock" class="bg-slate-900 text-slate-100 p-3.5 rounded-xl text-[11px] font-mono overflow-x-auto max-h-52 custom-scrollbar leading-relaxed select-all">// 新竹市北區民富國民小學 115學年度資源班教室預約系統 - Google Apps Script 後端
+const SHEET_NAME = 'reservations';
+const HEADERS = ['id', 'date', 'room', 'periodId', 'periodName', 'periodTime', 'teacher', 'purpose', 'note', 'createdAt', 'status'];
+
+function getOrCreateSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAME);
+    sheet.appendRow(HEADERS);
+    sheet.setFrozenRows(1);
+  } else if (sheet.getLastRow() === 0) {
+    sheet.appendRow(HEADERS);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+// 讀取所有有效 (status === 'active') 預約紀錄
+function doGet(e) {
+  try {
+    const sheet = getOrCreateSheet();
+    const lastRow = sheet.getLastRow();
+    const records = [];
+    if (lastRow > 1) {
+      const data = sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues();
+      data.forEach(row => {
+        const status = String(row[10] || 'active').trim();
+        if (status === 'active' && row[0]) {
+          // 格式化日期為 YYYY-MM-DD
+          let dateVal = row[1];
+          if (dateVal instanceof Date) {
+            dateVal = Utilities.formatDate(dateVal, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+          }
+          records.push({
+            id: String(row[0]),
+            date: String(dateVal),
+            room: String(row[2]),
+            periodId: String(row[3]),
+            periodName: String(row[4]),
+            periodTime: String(row[5]),
+            teacher: String(row[6]),
+            purpose: String(row[7]),
+            note: String(row[8] || ''),
+            createdAt: String(row[9] || '')
+          });
+        }
+      });
+    }
+    return jsonResponse({ ok: true, records: records });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: err.message });
+  }
+}
+
+// 新增或取消預約 (使用 LockService 防止多人同時搶約衝突)
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    const payload = JSON.parse(e.postData.contents);
+    const sheet = getOrCreateSheet();
+
+    if (payload.action === 'create') {
+      const items = payload.items || [];
+      const lastRow = sheet.getLastRow();
+      const existing = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues() : [];
+
+      // 伺服器端再次檢查時段衝突
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        const conflict = existing.find(row => {
+          let rowDate = row[1];
+          if (rowDate instanceof Date) {
+            rowDate = Utilities.formatDate(rowDate, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+          }
+          return String(row[10] || 'active') === 'active' &&
+                 String(rowDate) === String(item.date) &&
+                 String(row[2]) === String(item.room) &&
+                 String(row[3]) === String(item.periodId);
+        });
+        if (conflict) {
+          return jsonResponse({
+            ok: false,
+            conflict: true,
+            message: `${item.room} ${item.periodName} 剛剛已被 ${conflict[6]} 老師預約！`
+          });
+        }
+      }
+
+      // 寫入新預約列
+      items.forEach(item => {
+        const id = item.id || ('res_' + new Date().getTime() + '_' + Math.random().toString(36).slice(2, 6));
+        sheet.appendRow([
+          id,
+          item.date,
+          item.room,
+          item.periodId,
+          item.periodName || '',
+          item.periodTime || '',
+          item.teacher,
+          item.purpose,
+          item.note || '',
+          item.createdAt || new Date().toISOString(),
+          'active'
+        ]);
+      });
+
+      return jsonResponse({ ok: true, count: items.length });
+
+    } else if (payload.action === 'cancel') {
+      const targetId = String(payload.id || '');
+      const lastRow = sheet.getLastRow();
+      if (lastRow > 1) {
+        const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+        for (let r = 0; r < ids.length; r++) {
+          if (String(ids[r][0]) === targetId) {
+            // 將 status 欄位 (第11欄) 標記為 cancelled 保留紀錄
+            sheet.getRange(r + 2, 11).setValue('cancelled');
+            return jsonResponse({ ok: true });
+          }
+        }
+      }
+      return jsonResponse({ ok: false, error: '找不到指定的預約紀錄' });
+    }
+
+    return jsonResponse({ ok: false, error: '未知的操作類型' });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: err.message });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button onclick="closeCloudSettingsModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-sm font-semibold hover:bg-slate-900 transition cursor-pointer">
+                    關閉視窗
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 全域通知 Toast 訊息框 ==================== -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== 系統邏輯腳本 (Google Sheets 雲端同步 + 本機快取) ==================== -->
+    <script>
+        // ==========================================
+        // 1. 基礎設定與固定原課表資料 (115學年度)
+        // ==========================================
+        const ROOMS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'D1', 'D2', '知動教室'];
+
+        const PERIODS = [
+            { id: 'early', name: '早自修', time: '07:55-08:35' },
+            { id: 'p1',    name: '第一節', time: '08:40-09:20' },
+            { id: 'p2',    name: '第二節', time: '09:30-10:10' },
+            { id: 'p3',    name: '第三節', time: '10:30-11:10' },
+            { id: 'p4',    name: '第四節', time: '11:20-12:00' },
+            { id: 'noon',  name: '午休',   time: '12:45-13:15' },
+            { id: 'p5',    name: '第五節', time: '13:25-14:05' },
+            { id: 'p6',    name: '第六節', time: '14:15-14:55' },
+            { id: 'p7',    name: '第七節', time: '15:10-15:50' },
+            { id: 'p8',    name: '第八節', time: '16:00-16:40' },
+            { id: 'p9',    name: '第九節', time: '16:50-17:30' }
+        ];
+
+        const TEACHERS = [
+            '柏毅', '欣儀', '萭霏', '瓊慧', '宜瑄', 
+            '靜文', '詠馨', '李芸', '穎萱', '心柔', '方民'
+        ];
+
+        const PURPOSES = [
+            '開IEP會議', '跟其他老師討論事情', '社群', 
+            '做測驗', '和學生晤談', '補課', '其他'
+        ];
+
+        const WEEKDAY_NAMES = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+        const WEEKDAY_SHORT = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+
+        // 固定原課表：結構為 FIXED_SCHEDULE[教室][星期(1=週一..5=週五)][節次id] = "課程名稱"
+        const FIXED_SCHEDULE = {
+            'A1': {
+                1: { early: '四D數【馨】', p1: '六A數【霏】', p2: '六A國【萱】', p4: '六數【霏】', p5: '一A國【慧】', p6: '一數【欣】' },
+                2: { p3: '六A數【霏】', p4: '六國【萱】', p6: '六國【萱】' },
+                3: { early: '四D國【文】', p1: '六A數【霏】' },
+                4: { early: '四D數【馨】', p4: '六國【萱】', p5: '一A國【慧】', p6: '一數【欣】' },
+                5: { early: '四國【文】', p5: '一數【欣】', p6: '一A國【慧】', p7: '六A國【萱】' }
+            },
+            'A2': {
+                1: { early: '五D數【宜】', p1: '四B數【馨】', p2: '四B國【文】', p3: '四B國【文】', p5: '一B數【宜】', p6: 'B國【柏】' },
+                2: { early: '五D國【民】', p2: '四B國【文】' },
+                3: { early: '五D數【宜】', p1: '四B國【文】', p2: '四B數【馨】', p5: '一B國【柏】', p6: '一B數【宜】' },
+                4: { early: '五D國【民】', p2: '四B數【馨】', p3: '四B國【文】' },
+                5: { early: '五D數【宜】', p1: '四B數【馨】', p5: '一B數【宜】', p6: 'B國【柏】' }
+            },
+            'B1': {
+                1: { early: '三C數【民】', p1: '六B數【柏】', p2: '四國【芸】', p4: '六B數【柏】', p5: '六B國【文】' },
+                2: { early: '三國【柏】', p2: '四國【芸】', p3: '六B國【文】', p4: '六B數【柏】', p5: '四A數【馨】', p7: '六B國【文】' },
+                3: { early: '三C數【民】', p1: '四A數【馨】', p3: '四A數【馨】', p4: '六B國【文】' },
+                4: { early: '三國【柏】', p1: '六B數【柏】', p2: '六B國【文】', p3: '四國【芸】', p4: '四數【馨】', p7: '四國【芸】' },
+                5: { early: '三C數【民】', p5: '三C國【柏】' }
+            },
+            'B2': {
+                1: { early: '六C國【萱】', p1: '三數【宜】', p2: '三國【柏】', p4: '四A國【芸】', p5: '一C數【芸】', p6: '一C國【慧】', p7: '一C社技【萱】' },
+                2: { early: '六數【霏】', p1: '三國【柏】', p2: '三數【宜】' },
+                3: { early: '六國【萱】', p1: '三國【柏】' },
+                4: { early: '六數【霏】', p1: '三國【柏】', p2: '三數【宜】', p5: '一C數【芸】', p6: '一C國【慧】' },
+                5: { early: '六C數【霏】', p1: '三數【宜】', p2: '三國【柏】', p5: '課後班【民】', p6: '課後班【民】', p7: '課後班【民】' }
+            },
+            'C1': {
+                1: { early: '四C數【欣】', p1: '三B數【民】', p2: '三國【霏】', p5: '二數【民】', p6: '二數【民】', p7: '二國【馨】' },
+                2: { early: '四國【文】', p1: '三B國【霏】', p2: '三B數【民】', p3: '客語四縣腔【黃玉琴】', p4: '客語四縣腔【黃玉琴】' },
+                3: { early: '四C數【欣】', p1: '三B國【霏】', p2: '客語四縣腔【黃木源】', p5: '二國【馨】', p6: '二數【民】', p7: '二國【馨】' },
+                4: { early: '四國【文】', p1: '三國【霏】', p2: '三B數【民】', p5: '四國【文】', p6: '五B數【芸】' },
+                5: { early: '四C數【欣】', p1: '三B數【民】', p2: '三B國【霏】' }
+            },
+            'C2': {
+                1: { early: '六D數【柏】', p1: '五B國【萱】', p2: '五B數【芸】', p5: '二B國【馨】', p6: '二B數【文】' },
+                2: { early: '六D國【萱】', p3: '五B國【萱】', p4: '五B國【萱】', p5: '五B國【萱】', p6: '五B數【芸】' },
+                3: { early: '六D數【柏】', p4: '五B數【芸】' },
+                4: { early: '六國【萱】', p5: '二B數【文】', p6: '二B國【馨】' },
+                5: { p5: '二B國【馨】', p6: '二B數【文】' }
+            },
+            'D1': {
+                1: { early: '三國【慧】', p1: '五C國【慧】', p2: '五C數【宜】', p3: '客語四縣腔【吳貴芬】', p4: '客語四縣腔【巫幼玲】', p5: '五C國【慧】', p6: '五C數【宜】' },
+                2: { early: '三D數【欣】', p1: '客語四縣腔【黃玉琴】', p2: '客語四縣腔【黃玉琴】' },
+                3: { early: '三國【慧】', p3: '五C國【慧】', p4: '五C數【宜】' },
+                4: { early: '三D數【欣】', p3: '客語四縣腔【何沛涵】', p5: '五C國【慧】', p6: '五C數【宜】' },
+                5: {}
+            },
+            'D2': {
+                1: { p1: '客語四縣腔【吳貴芬】', p2: '客語四縣腔【吳貴芬】', p3: '五A國【慧】', p4: '客語四縣腔【吳貴芬】', p5: '客語四縣腔【吳貴芬】' },
+                2: { early: '五國【宜】', p1: '客語四縣腔【巫幼玲】', p2: '客語四縣腔【巫幼玲】', p3: '客語四縣腔【巫幼玲】', p4: '五A國【慧】', p5: '客語四縣腔【巫幼玲】', p6: '五A數【霏】' },
+                3: { early: '五數【芸】', p1: '客語四縣腔【黃木源】', p2: '五A數【霏】', p3: '五A國【慧】' },
+                4: { early: '五國【宜】', p2: '五國【慧】', p4: '五A數【霏】', p5: '客語四縣腔【黃玉琴】', p6: '客語四縣腔【黃玉琴】' },
+                5: { early: '五E數【芸】', p1: '客語四縣腔【何沛涵】', p2: '客語四縣腔【何沛涵】', p4: '五國【慧】+客語四縣腔【何沛涵】', p5: '五B國【萱】', p6: '五A數【霏】' }
+            },
+            '知動教室': {
+                1: {},
+                2: { early: '社技C【芸】', p1: '職能治療', p2: '職能治療', p3: '職能治療', p4: '職能治療' },
+                3: { early: '職能治療' },
+                4: { early: '社技B【芸】' },
+                5: { early: '社技A【萱】' }
+            }
+        };
+
+        const PURPOSE_BADGE_STYLES = {
+            '開IEP會議': 'bg-purple-100 text-purple-800 border-purple-300',
+            '跟其他老師討論事情': 'bg-amber-100 text-amber-800 border-amber-300',
+            '社群': 'bg-indigo-100 text-indigo-800 border-indigo-300',
+            '做測驗': 'bg-rose-100 text-rose-800 border-rose-300',
+            '和學生晤談': 'bg-cyan-100 text-cyan-800 border-cyan-300',
+            '補課': 'bg-emerald-100 text-emerald-800 border-emerald-300',
+            '其他': 'bg-slate-200 text-slate-800 border-slate-300'
+        };
+
+        // ==========================================
+        // 2. 應用程式狀態與 Google Sheets 雲端同步
+        // ==========================================
+        const STORAGE_KEY_BOOKINGS = 'minfu_resource_bookings_115';
+        const STORAGE_KEY_GAS_URL = 'minfu_resource_gas_url_115';
+
+        let bookings = [];
+        let selectedDate = getTodayStr();
+        let activeTab = 'matrix';
+        let currentDetailBookingId = null;
+        let gasApiUrl = '';
+        let isSyncing = false;
+
+        function getTodayStr() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function getDayOfWeek(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            return new Date(y, m - 1, d).getDay();
+        }
+
+        function getFixedCourse(dateStr, room, periodId) {
+            const dow = getDayOfWeek(dateStr);
+            if (dow === 0 || dow === 6) return null;
+            return FIXED_SCHEDULE[room]?.[dow]?.[periodId] || null;
+        }
+
+        function getExistingBooking(dateStr, room, periodId) {
+            return bookings.find(b => b.date === dateStr && b.room === room && b.periodId === periodId) || null;
+        }
+
+        function sortBookings(list) {
+            const periodOrder = PERIODS.reduce((acc, p, idx) => { acc[p.id] = idx; return acc; }, {});
+            return list.sort((a, b) => {
+                if (a.date !== b.date) return a.date.localeCompare(b.date);
+                return (periodOrder[a.periodId] ?? 99) - (periodOrder[b.periodId] ?? 99);
+            });
+        }
+
+        function loadLocalBookings() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_BOOKINGS);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        bookings = sortBookings(parsed);
+                    }
+                }
+            } catch (e) {
+                console.warn('讀取本機快取失敗:', e);
+            }
+        }
+
+        function saveLocalBookings() {
+            try {
+                localStorage.setItem(STORAGE_KEY_BOOKINGS, JSON.stringify(bookings));
+            } catch (e) {
+                console.warn('儲存本機快取失敗:', e);
+            }
+        }
+
+        // 初始化雲端網址（優先讀取網址列 ?api= 參數，其次讀取 localStorage）
+        async function initCloudSync() {
+            loadLocalBookings();
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const paramApi = urlParams.get('api');
+            if (paramApi && paramApi.startsWith('https://script.google.com/')) {
+                gasApiUrl = paramApi.trim();
+                localStorage.setItem(STORAGE_KEY_GAS_URL, gasApiUrl);
+            } else {
+                gasApiUrl = (localStorage.getItem(STORAGE_KEY_GAS_URL) || '').trim();
+            }
+
+            if (gasApiUrl) {
+                updateSyncBadge('syncing', '正在同步 Google 試算表...');
+                await fetchCloudBookings(false);
+            } else {
+                updateSyncBadge('local', '本機離線模式（點擊設定雲端）');
+                renderAll();
+            }
+        }
+
+        function updateSyncBadge(status, text) {
+            const dot = document.getElementById('syncDot');
+            const label = document.getElementById('syncText');
+            const manualBtn = document.getElementById('manualSyncBtn');
+            const footerInfo = document.getElementById('footerSyncInfo');
+
+            label.textContent = text;
+            if (status === 'online') {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                manualBtn.classList.remove('hidden');
+                footerInfo.textContent = '已連線 Google 試算表雲端即時同步';
+            } else if (status === 'syncing') {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-300 animate-ping';
+                manualBtn.classList.remove('hidden');
+                footerInfo.textContent = '雲端資料同步中...';
+            } else if (status === 'error') {
+                dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+                manualBtn.classList.remove('hidden');
+                footerInfo.textContent = '雲端連線異常（目前顯示本機快取）';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                manualBtn.classList.add('hidden');
+                footerInfo.textContent = '資料儲存於本機瀏覽器（未設定雲端網址）';
+            }
+        }
+
+        // 向 Google Apps Script 讀取最新預約清單 (GET)
+        window.fetchCloudBookings = async function(showSuccessToast = false) {
+            if (!gasApiUrl) {
+                renderAll();
+                return;
+            }
+            if (isSyncing) return;
+            isSyncing = true;
+
+            const icon = document.getElementById('manualSyncIcon');
+            if (icon) icon.classList.add('animate-spin');
+            updateSyncBadge('syncing', '同步 Google 試算表中...');
+
+            try {
+                // 加入時間戳避免瀏覽器快取舊資料
+                const separator = gasApiUrl.includes('?') ? '&' : '?';
+                const res = await fetch(`${gasApiUrl}${separator}_t=${Date.now()}`, {
+                    method: 'GET',
+                    redirect: 'follow'
+                });
+                const data = await res.json();
+
+                if (data && data.ok && Array.isArray(data.records)) {
+                    bookings = sortBookings(data.records);
+                    saveLocalBookings();
+                    updateSyncBadge('online', '已連線 Google 試算表雲端');
+                    renderAll();
+                    if (showSuccessToast) {
+                        showToast(`雲端同步完成，共載入 ${bookings.length} 筆有效預約`, 'success');
+                    }
+                } else {
+                    throw new Error(data?.error || '雲端回傳格式異常');
+                }
+            } catch (err) {
+                console.error('讀取 Google 試算表失敗:', err);
+                updateSyncBadge('error', '雲端連線失敗（點擊檢查設定）');
+                renderAll();
+                if (showSuccessToast) {
+                    showToast('無法連線至 Google 試算表，請檢查網址與部署權限', 'error');
+                }
+            } finally {
+                isSyncing = false;
+                if (icon) icon.classList.remove('animate-spin');
+            }
+        };
+
+        // ==========================================
+        // 3. UI 初始化與渲染邏輯
+        // ==========================================
+        function initStaticDropdowns() {
+            const formRoom = document.getElementById('formRoom');
+            const filterRoom = document.getElementById('filterRoom');
+            ROOMS.forEach(room => {
+                const display = room === '知動教室' ? '知動教室' : `${room} 教室`;
+                formRoom.add(new Option(display, room));
+                filterRoom.add(new Option(display, room));
+            });
+
+            const formTeacher = document.getElementById('formTeacher');
+            const filterTeacher = document.getElementById('filterTeacher');
+            TEACHERS.forEach(teacher => {
+                formTeacher.add(new Option(teacher, teacher));
+                filterTeacher.add(new Option(teacher, teacher));
+            });
+
+            const formPurpose = document.getElementById('formPurpose');
+            const filterPurpose = document.getElementById('filterPurpose');
+            PURPOSES.forEach(purpose => {
+                formPurpose.add(new Option(purpose, purpose));
+                filterPurpose.add(new Option(purpose, purpose));
+            });
+
+            document.getElementById('selectedDateInput').value = selectedDate;
+            updateDateHeaderUI();
+        }
+
+        function renderAll() {
+            updateDateHeaderUI();
+            renderScheduleMatrix();
+            renderBookingList();
+            updateCounters();
+            lucide.createIcons();
+        }
+
+        function updateCounters() {
+            document.getElementById('totalBookingCount').textContent = bookings.length;
+            document.getElementById('footerRecordCount').textContent = `目前共有 ${bookings.length} 筆預約紀錄`;
+        }
+
+        function updateDateHeaderUI() {
+            const dow = getDayOfWeek(selectedDate);
+            const dayName = WEEKDAY_NAMES[dow];
+            document.getElementById('dayOfWeekText').textContent = dayName;
+
+            const badge = document.getElementById('dayOfWeekBadge');
+            const weekendAlert = document.getElementById('weekendAlert');
+
+            if (dow === 0 || dow === 6) {
+                badge.className = 'px-3.5 py-2 rounded-xl text-sm font-bold bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1.5';
+                weekendAlert.classList.remove('hidden');
+                document.getElementById('weekendDayName').textContent = `${selectedDate} (${dayName})`;
+            } else {
+                badge.className = 'px-3.5 py-2 rounded-xl text-sm font-bold bg-teal-50 text-teal-800 border border-teal-200 flex items-center gap-1.5';
+                weekendAlert.classList.add('hidden');
+            }
+        }
+
+        function renderScheduleMatrix() {
+            const tbody = document.getElementById('scheduleMatrixBody');
+            tbody.innerHTML = '';
+
+            PERIODS.forEach((period, pIdx) => {
+                const tr = document.createElement('tr');
+                tr.className = pIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/40';
+
+                const tdPeriod = document.createElement('td');
+                tdPeriod.className = 'sticky-col bg-slate-50 border-r border-slate-200 py-3 px-3 text-center shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)]';
+                tdPeriod.innerHTML = `
+                    <div class="font-bold text-slate-800 text-sm">${period.name}</div>
+                    <div class="text-[11px] font-medium text-slate-500 mt-0.5">${period.time}</div>
+                `;
+                tr.appendChild(tdPeriod);
+
+                ROOMS.forEach((room) => {
+                    const td = document.createElement('td');
+                    td.className = 'p-1.5 border-r border-slate-200/80 last:border-r-0 align-middle';
+
+                    const fixedCourse = getFixedCourse(selectedDate, room, period.id);
+                    const booking = getExistingBooking(selectedDate, room, period.id);
+
+                    if (fixedCourse) {
+                        td.innerHTML = `
+                            <div class="w-full min-h-[62px] rounded-xl bg-slate-200/85 border border-slate-300/90 p-2 flex flex-col justify-center items-center text-center select-none relative group" title="固定原課表（不可預約）：${escapeHtml(fixedCourse)}">
+                                <div class="flex items-center gap-1 text-[10px] font-semibold text-slate-500 mb-0.5">
+                                    <i data-lucide="lock" class="w-3 h-3"></i>
+                                    <span>固定課表</span>
+                                </div>
+                                <div class="text-xs font-bold text-slate-700 leading-snug line-clamp-2">${escapeHtml(fixedCourse)}</div>
+                            </div>
+                        `;
+                    } else if (booking) {
+                        const badgeStyle = PURPOSE_BADGE_STYLES[booking.purpose] || 'bg-sky-100 text-sky-800 border-sky-300';
+                        td.innerHTML = `
+                            <button type="button" onclick="openDetailModal('${escapeHtml(booking.id)}')" class="w-full min-h-[62px] rounded-xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-400/80 p-2 flex flex-col justify-center items-center text-center transition shadow-2xs cursor-pointer group">
+                                <div class="flex items-center gap-1 text-xs font-bold text-sky-900">
+                                    <i data-lucide="user-check" class="w-3.5 h-3.5 text-sky-600 shrink-0"></i>
+                                    <span>${escapeHtml(booking.teacher)}</span>
+                                </div>
+                                <span class="mt-1 px-1.5 py-0.5 rounded text-[10px] font-bold border ${badgeStyle} truncate max-w-full">
+                                    ${escapeHtml(booking.purpose)}
+                                </span>
+                            </button>
+                        `;
+                    } else {
+                        td.innerHTML = `
+                            <button type="button" onclick="openBookingModal('${room}', '${selectedDate}', '${period.id}')" class="w-full min-h-[62px] rounded-xl bg-emerald-50/50 hover:bg-emerald-100/80 border border-dashed border-emerald-300 hover:border-emerald-500 p-2 flex flex-col justify-center items-center text-center transition group cursor-pointer">
+                                <span class="w-6 h-6 rounded-full bg-white group-hover:bg-emerald-600 text-emerald-600 group-hover:text-white border border-emerald-200 flex items-center justify-center transition shadow-2xs">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span class="text-[11px] font-medium text-emerald-700/80 group-hover:text-emerald-900 mt-1">可預約</span>
+                            </button>
+                        `;
+                    }
+
+                    tr.appendChild(td);
+                });
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderBookingList() {
+            const tbody = document.getElementById('bookingListBody');
+            const emptyState = document.getElementById('emptyListState');
+            tbody.innerHTML = '';
+
+            const fTeacher = document.getElementById('filterTeacher').value;
+            const fRoom = document.getElementById('filterRoom').value;
+            const fPurpose = document.getElementById('filterPurpose').value;
+            const fDate = document.getElementById('filterDate').value;
+
+            const filtered = bookings.filter(b => {
+                if (fTeacher && b.teacher !== fTeacher) return false;
+                if (fRoom && b.room !== fRoom) return false;
+                if (fPurpose && b.purpose !== fPurpose) return false;
+                if (fDate && b.date !== fDate) return false;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            const periodMap = PERIODS.reduce((acc, p) => { acc[p.id] = p; return acc; }, {});
+
+            filtered.forEach(b => {
+                const pObj = periodMap[b.periodId] || { name: b.periodName || b.periodId, time: b.periodTime || '' };
+                const dowShort = WEEKDAY_SHORT[getDayOfWeek(b.date)];
+                const roomLabel = b.room === '知動教室' ? '知動教室' : `${b.room} 教室`;
+                const badgeStyle = PURPOSE_BADGE_STYLES[b.purpose] || 'bg-slate-100 text-slate-800 border-slate-300';
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/90 transition';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 whitespace-nowrap font-semibold text-slate-800">
+                        ${escapeHtml(b.date)} <span class="text-xs font-normal text-slate-500">(${dowShort})</span>
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 font-bold text-xs">
+                            ${escapeHtml(roomLabel)}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span class="font-bold text-slate-700">${escapeHtml(pObj.name)}</span>
+                        <span class="text-xs text-slate-400 ml-1">${escapeHtml(pObj.time)}</span>
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap font-bold text-slate-900">
+                        ${escapeHtml(b.teacher)}
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${badgeStyle}">
+                            ${escapeHtml(b.purpose)}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate" title="${escapeHtml(b.note || '')}">
+                        ${b.note ? escapeHtml(b.note) : '<span class="text-slate-300">-</span>'}
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap text-right">
+                        <button onclick="openDetailModal('${escapeHtml(b.id)}')" class="text-xs font-semibold text-sky-700 hover:text-sky-900 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 rounded-lg transition cursor-pointer">
+                            詳情 / 取消
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 4. 預約表單與雲端寫入邏輯
+        // ==========================================
+        window.openBookingModal = function(room = 'A1', dateStr = null, preselectPeriodId = null) {
+            const targetDate = dateStr || selectedDate;
+            document.getElementById('formRoom').value = room;
+            document.getElementById('formDate').value = targetDate;
+            document.getElementById('formNote').value = '';
+            
+            updatePeriodCheckboxes(preselectPeriodId);
+            document.getElementById('bookingModal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.closeBookingModal = function() {
+            document.getElementById('bookingModal').classList.add('hidden');
+        };
+
+        window.updatePeriodCheckboxes = function(preselectPeriodId = null) {
+            const room = document.getElementById('formRoom').value;
+            const dateStr = document.getElementById('formDate').value;
+            if (!dateStr) return;
+
+            const dow = getDayOfWeek(dateStr);
+            document.getElementById('formDayBadge').textContent = WEEKDAY_SHORT[dow];
+
+            const previouslyChecked = new Set(
+                Array.from(document.querySelectorAll('input[name="bookingPeriods"]:checked')).map(el => el.value)
+            );
+            if (preselectPeriodId) {
+                previouslyChecked.add(preselectPeriodId);
+            }
+
+            const container = document.getElementById('periodCheckboxesContainer');
+            container.innerHTML = '';
+
+            PERIODS.forEach(period => {
+                const fixedCourse = getFixedCourse(dateStr, room, period.id);
+                const existingBooking = getExistingBooking(dateStr, room, period.id);
+                const isBlocked = Boolean(fixedCourse || existingBooking);
+                const isChecked = !isBlocked && previouslyChecked.has(period.id);
+
+                const label = document.createElement('label');
+                if (isBlocked) {
+                    const reason = fixedCourse ? `固定：${fixedCourse}` : `已約：${existingBooking.teacher}`;
+                    label.className = 'flex flex-col p-2 rounded-lg bg-slate-200/80 border border-slate-300 opacity-75 cursor-not-allowed select-none';
+                    label.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-600 line-through">${period.name}</span>
+                            <i data-lucide="lock" class="w-3 h-3 text-slate-500"></i>
+                        </div>
+                        <span class="text-[10px] text-slate-500 mt-0.5 truncate" title="${escapeHtml(reason)}">${escapeHtml(reason)}</span>
+                    `;
+                } else {
+                    label.className = 'flex items-start gap-2 p-2 rounded-lg bg-white hover:bg-teal-50/70 border border-slate-200 has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50 cursor-pointer transition select-none';
+                    label.innerHTML = `
+                        <input type="checkbox" name="bookingPeriods" value="${period.id}" ${isChecked ? 'checked' : ''} onchange="validateSelectedPeriods()" class="mt-0.5 rounded text-teal-600 focus:ring-teal-500 cursor-pointer">
+                        <div class="leading-tight">
+                            <div class="text-xs font-bold text-slate-800">${period.name}</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">${period.time}</div>
+                        </div>
+                    `;
+                }
+                container.appendChild(label);
+            });
+
+            validateSelectedPeriods();
+            lucide.createIcons();
+        };
+
+        window.validateSelectedPeriods = function() {
+            const checkedCount = document.querySelectorAll('input[name="bookingPeriods"]:checked').length;
+            const warningBox = document.getElementById('conflictWarningBox');
+            const submitBtn = document.getElementById('submitBookingBtn');
+
+            if (checkedCount === 0) {
+                warningBox.classList.remove('hidden');
+                document.getElementById('conflictWarningText').textContent = '請至少勾選一個可預約的節次。';
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                return false;
+            } else {
+                warningBox.classList.add('hidden');
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                return true;
+            }
+        };
+
+        window.submitBooking = async function(e) {
+            e.preventDefault();
+            if (!validateSelectedPeriods()) return;
+
+            const room = document.getElementById('formRoom').value;
+            const dateStr = document.getElementById('formDate').value;
+            const teacher = document.getElementById('formTeacher').value;
+            const purpose = document.getElementById('formPurpose').value;
+            const note = document.getElementById('formNote').value.trim();
+            const selectedPeriodIds = Array.from(document.querySelectorAll('input[name="bookingPeriods"]:checked')).map(el => el.value);
+
+            for (const pid of selectedPeriodIds) {
+                const fixed = getFixedCourse(dateStr, room, pid);
+                const exist = getExistingBooking(dateStr, room, pid);
+                const pName = PERIODS.find(p => p.id === pid)?.name || pid;
+                if (fixed) {
+                    showToast(`預約失敗：${room} ${pName} 為固定課表（${fixed}）`, 'error');
+                    updatePeriodCheckboxes();
+                    return;
+                }
+                if (exist) {
+                    showToast(`預約失敗：${room} ${pName} 剛剛已被 ${exist.teacher} 預約！`, 'error');
+                    updatePeriodCheckboxes();
+                    return;
+                }
+            }
+
+            const submitBtn = document.getElementById('submitBookingBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<span>同步儲存中...</span>`;
+
+            try {
+                const createdAt = new Date().toISOString();
+                const newItems = selectedPeriodIds.map(pid => {
+                    const pObj = PERIODS.find(p => p.id === pid);
+                    return {
+                        id: 'res_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                        room,
+                        date: dateStr,
+                        periodId: pid,
+                        periodName: pObj ? pObj.name : pid,
+                        periodTime: pObj ? pObj.time : '',
+                        teacher,
+                        purpose,
+                        note,
+                        createdAt
+                    };
+                });
+
+                if (gasApiUrl) {
+                    // 傳送至 Google Apps Script 寫入 Google 試算表
+                    const response = await fetch(gasApiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ action: 'create', items: newItems }),
+                        redirect: 'follow'
+                    });
+                    const result = await response.json();
+
+                    if (!result.ok) {
+                        if (result.conflict) {
+                            showToast(result.message || '該時段剛剛已被其他老師預約！', 'error');
+                            await fetchCloudBookings(false);
+                            updatePeriodCheckboxes();
+                            return;
+                        }
+                        throw new Error(result.error || '雲端寫入失敗');
+                    }
+
+                    // 寫入成功後，立即拉取最新試算表資料確保多人完全同步
+                    await fetchCloudBookings(false);
+                } else {
+                    // 本機模式直接儲存
+                    bookings.push(...newItems);
+                    bookings = sortBookings(bookings);
+                    saveLocalBookings();
+                }
+
+                selectedDate = dateStr;
+                document.getElementById('selectedDateInput').value = selectedDate;
+                renderAll();
+
+                closeBookingModal();
+                showToast(
+                    gasApiUrl
+                        ? `已預約 ${room} 教室共 ${selectedPeriodIds.length} 個節次並同步至雲端！`
+                        : `已於本機登記 ${room} 教室共 ${selectedPeriodIds.length} 個節次！`,
+                    'success'
+                );
+            } catch (err) {
+                console.error('新增預約失敗:', err);
+                showToast('儲存預約時發生錯誤：' + err.message, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i><span>確認送出預約</span>`;
+                lucide.createIcons();
+            }
+        };
+
+        // ==========================================
+        // 5. 預約詳情與取消功能
+        // ==========================================
+        window.openDetailModal = function(bookingId) {
+            const b = bookings.find(item => item.id === bookingId);
+            if (!b) return;
+            currentDetailBookingId = bookingId;
+
+            const pObj = PERIODS.find(p => p.id === b.periodId) || { name: b.periodName, time: b.periodTime };
+            const dowName = WEEKDAY_NAMES[getDayOfWeek(b.date)];
+            const roomLabel = b.room === '知動教室' ? '知動教室' : `${b.room} 教室`;
+            const badgeStyle = PURPOSE_BADGE_STYLES[b.purpose] || 'bg-slate-100 text-slate-800 border-slate-300';
+            const createdStr = b.createdAt ? new Date(b.createdAt).toLocaleString('zh-TW', { hour12: false }) : '未知';
+
+            document.getElementById('detailModalContent').innerHTML = `
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                        <span class="text-xs font-semibold text-slate-500">預約教室</span>
+                        <span class="text-base font-bold text-teal-800">${escapeHtml(roomLabel)}</span>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                        <span class="text-xs font-semibold text-slate-500">預約日期</span>
+                        <span class="text-sm font-bold text-slate-800">${escapeHtml(b.date)} (${dowName})</span>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                        <span class="text-xs font-semibold text-slate-500">預約節次</span>
+                        <span class="text-sm font-bold text-slate-800">${escapeHtml(pObj.name)} <span class="text-xs font-normal text-slate-500">(${escapeHtml(pObj.time)})</span></span>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                        <span class="text-xs font-semibold text-slate-500">預約人員</span>
+                        <span class="text-sm font-bold text-sky-900 bg-sky-100 px-2.5 py-0.5 rounded-lg">${escapeHtml(b.teacher)} 老師</span>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                        <span class="text-xs font-semibold text-slate-500">使用目的</span>
+                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold border ${badgeStyle}">${escapeHtml(b.purpose)}</span>
+                    </div>
+                    <div>
+                        <span class="text-xs font-semibold text-slate-500 block mb-1">備註說明</span>
+                        <p class="text-sm text-slate-700 bg-white p-2.5 rounded-lg border border-slate-200 min-h-[42px]">
+                            ${b.note ? escapeHtml(b.note) : '<span class="text-slate-400 italic">無備註說明</span>'}
+                        </p>
+                    </div>
+                </div>
+                <div class="text-[11px] text-slate-400 text-right">
+                    登記時間：${escapeHtml(createdStr)}
+                </div>
+            `;
+
+            document.getElementById('detailModal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.closeDetailModal = function() {
+            document.getElementById('detailModal').classList.add('hidden');
+            currentDetailBookingId = null;
+        };
+
+        window.confirmDeleteCurrentBooking = async function() {
+            if (!currentDetailBookingId) return;
+            const targetId = currentDetailBookingId;
+            const btn = document.getElementById('deleteBookingBtn');
+            btn.disabled = true;
+            btn.innerHTML = `<span>取消同步中...</span>`;
+
+            try {
+                if (gasApiUrl) {
+                    const response = await fetch(gasApiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ action: 'cancel', id: targetId }),
+                        redirect: 'follow'
+                    });
+                    const result = await response.json();
+                    if (!result.ok) {
+                        throw new Error(result.error || '雲端取消失敗');
+                    }
+                    await fetchCloudBookings(false);
+                } else {
+                    bookings = bookings.filter(b => b.id !== targetId);
+                    saveLocalBookings();
+                    renderAll();
+                }
+
+                closeDetailModal();
+                showToast('已成功取消該筆教室預約', 'success');
+            } catch (err) {
+                console.error('刪除預約失敗:', err);
+                showToast('取消預約失敗：' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="trash-2" class="w-4 h-4"></i><span>取消此筆預約</span>`;
+                lucide.createIcons();
+            }
+        };
+
+        // ==========================================
+        // 6. 雲端設定與分享連結管理 Modal
+        // ==========================================
+        window.openCloudSettingsModal = function() {
+            document.getElementById('gasUrlInput').value = gasApiUrl;
+            updateCloudModalStatus();
+            document.getElementById('cloudSettingsModal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.closeCloudSettingsModal = function() {
+            document.getElementById('cloudSettingsModal').classList.add('hidden');
+        };
+
+        function updateCloudModalStatus() {
+            const badge = document.getElementById('modalConnectionBadge');
+            const shareInput = document.getElementById('shareLinkPreview');
+            const baseUrl = window.location.origin + window.location.pathname;
+
+            if (gasApiUrl) {
+                badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+                badge.textContent = '已設定雲端試算表網址';
+                shareInput.value = `${baseUrl}?api=${encodeURIComponent(gasApiUrl)}`;
+            } else {
+                badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+                badge.textContent = '尚未設定雲端網址';
+                shareInput.value = baseUrl;
+            }
+        }
+
+        window.saveGasUrl = async function() {
+            const inputVal = document.getElementById('gasUrlInput').value.trim();
+            if (!inputVal) {
+                showToast('請先貼上 Google Apps Script 的部署網址', 'error');
+                return;
+            }
+            if (!inputVal.startsWith('https://script.google.com/')) {
+                showToast('網址格式不正確，應以 https://script.google.com/ 開頭', 'error');
+                return;
+            }
+
+            gasApiUrl = inputVal;
+            localStorage.setItem(STORAGE_KEY_GAS_URL, gasApiUrl);
+            updateCloudModalStatus();
+            await fetchCloudBookings(true);
+        };
+
+        window.clearGasUrl = function() {
+            gasApiUrl = '';
+            localStorage.removeItem(STORAGE_KEY_GAS_URL);
+            document.getElementById('gasUrlInput').value = '';
+            updateCloudModalStatus();
+            updateSyncBadge('local', '本機離線模式（點擊設定雲端）');
+            renderAll();
+            showToast('已清除雲端網址，切換回本機模式', 'success');
+        };
+
+        window.copyShareLink = function() {
+            const shareInput = document.getElementById('shareLinkPreview');
+            shareInput.select();
+            shareInput.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast(
+                    gasApiUrl
+                        ? '已複製專屬雲端共用連結！傳給老師開啟即可自動同步'
+                        : '已複製網頁連結（提醒：尚未設定雲端網址，建議先完成步驟 1）',
+                    'success'
+                );
+            } catch (err) {
+                showToast('複製失敗，請手動選取網址列複製', 'error');
+            }
+        };
+
+        window.copyAppsScriptCode = function() {
+            const codeText = document.getElementById('appsScriptCodeBlock').textContent;
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = codeText;
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('已複製 Google Apps Script 程式碼！請貼到試算表的 Apps Script 編輯器', 'success');
+            } catch (err) {
+                showToast('複製失敗，請手動全選程式碼區塊複製', 'error');
+            } finally {
+                document.body.removeChild(tempTextarea);
+            }
+        };
+
+        // ==========================================
+        // 7. 導覽切換與日期控制
+        // ==========================================
+        window.switchTab = function(tabName) {
+            activeTab = tabName;
+            const tabMatrix = document.getElementById('tabMatrix');
+            const tabList = document.getElementById('tabList');
+            const viewMatrix = document.getElementById('viewMatrix');
+            const viewList = document.getElementById('viewList');
+            const dateControls = document.getElementById('dateControls');
+
+            if (tabName === 'matrix') {
+                tabMatrix.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-white text-teal-700 shadow-sm cursor-pointer';
+                tabList.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 text-slate-600 hover:text-slate-900 cursor-pointer';
+                viewMatrix.classList.remove('hidden');
+                viewList.classList.add('hidden');
+                dateControls.classList.remove('hidden');
+                updateDateHeaderUI();
+            } else {
+                tabList.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-white text-teal-700 shadow-sm cursor-pointer';
+                tabMatrix.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 text-slate-600 hover:text-slate-900 cursor-pointer';
+                viewList.classList.remove('hidden');
+                viewMatrix.classList.add('hidden');
+                dateControls.classList.add('hidden');
+                document.getElementById('weekendAlert').classList.add('hidden');
+                renderBookingList();
+            }
+            lucide.createIcons();
+        };
+
+        window.handleDateChange = function(newDate) {
+            if (!newDate) return;
+            selectedDate = newDate;
+            renderAll();
+            if (gasApiUrl) fetchCloudBookings(false);
+        };
+
+        window.changeDate = function(deltaDays) {
+            const [y, m, d] = selectedDate.split('-').map(Number);
+            const dt = new Date(y, m - 1, d + deltaDays);
+            const ny = dt.getFullYear();
+            const nm = String(dt.getMonth() + 1).padStart(2, '0');
+            const nd = String(dt.getDate()).padStart(2, '0');
+            selectedDate = `${ny}-${nm}-${nd}`;
+            document.getElementById('selectedDateInput').value = selectedDate;
+            renderAll();
+            if (gasApiUrl) fetchCloudBookings(false);
+        };
+
+        window.setToday = function() {
+            selectedDate = getTodayStr();
+            document.getElementById('selectedDateInput').value = selectedDate;
+            renderAll();
+            if (gasApiUrl) fetchCloudBookings(false);
+        };
+
+        window.resetFilters = function() {
+            document.getElementById('filterTeacher').value = '';
+            document.getElementById('filterRoom').value = '';
+            document.getElementById('filterPurpose').value = '';
+            document.getElementById('filterDate').value = '';
+            renderBookingList();
+        };
+
+        // ==========================================
+        // 8. 備份與匯入/匯出 (CSV / JSON)
+        // ==========================================
+        window.openBackupModal = function() {
+            document.getElementById('backupModal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.closeBackupModal = function() {
+            document.getElementById('backupModal').classList.add('hidden');
+        };
+
+        window.exportToCSV = function() {
+            if (bookings.length === 0) {
+                showToast('目前尚無預約紀錄可供匯出', 'error');
+                return;
+            }
+            const headers = ['預約日期', '星期', '教室', '節次', '時間', '預約人員', '使用目的', '備註說明', '建立時間'];
+            const rows = bookings.map(b => {
+                const pObj = PERIODS.find(p => p.id === b.periodId) || { name: b.periodName, time: b.periodTime };
+                const dow = WEEKDAY_SHORT[getDayOfWeek(b.date)];
+                return [
+                    b.date,
+                    dow,
+                    b.room,
+                    pObj.name,
+                    pObj.time,
+                    b.teacher,
+                    b.purpose,
+                    `"${(b.note || '').replace(/"/g, '""')}"`,
+                    b.createdAt || ''
+                ].join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            downloadFile(csvContent, `民富國小資源班教室預約紀錄_${getTodayStr()}.csv`, 'text/csv;charset=utf-8;');
+            showToast('已匯出 CSV 報表檔案', 'success');
+        };
+
+        window.exportToJSON = function() {
+            const payload = {
+                school: '新竹市北區民富國民小學',
+                academicYear: '115',
+                exportedAt: new Date().toISOString(),
+                records: bookings
+            };
+            const jsonStr = JSON.stringify(payload, null, 2);
+            downloadFile(jsonStr, `民富資源班教室預約備份_${getTodayStr()}.json`, 'application/json');
+            showToast('已匯出 JSON 系統備份檔', 'success');
+        };
+
+        window.handleImportJSON = async function(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            try {
+                const text = await file.text();
+                const parsed = JSON.parse(text);
+                const records = Array.isArray(parsed) ? parsed : (parsed.records || []);
+
+                if (!Array.isArray(records) || records.length === 0) {
+                    showToast('備份檔案格式不符或無有效紀錄', 'error');
+                    return;
+                }
+
+                const validToImport = [];
+                let skippedCount = 0;
+
+                for (const item of records) {
+                    if (!item.date || !item.room || !item.periodId || !item.teacher || !item.purpose) {
+                        skippedCount++;
+                        continue;
+                    }
+                    const isFixed = Boolean(getFixedCourse(item.date, item.room, item.periodId));
+                    const isExist = Boolean(getExistingBooking(item.date, item.room, item.periodId));
+                    if (isFixed || isExist) {
+                        skippedCount++;
+                        continue;
+                    }
+
+                    const pObj = PERIODS.find(p => p.id === item.periodId);
+                    validToImport.push({
+                        id: item.id || ('imp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+                        room: item.room,
+                        date: item.date,
+                        periodId: item.periodId,
+                        periodName: pObj ? pObj.name : (item.periodName || item.periodId),
+                        periodTime: pObj ? pObj.time : (item.periodTime || ''),
+                        teacher: item.teacher,
+                        purpose: item.purpose,
+                        note: item.note || '',
+                        createdAt: item.createdAt || new Date().toISOString()
+                    });
+                }
+
+                if (validToImport.length > 0) {
+                    if (gasApiUrl) {
+                        const response = await fetch(gasApiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify({ action: 'create', items: validToImport }),
+                            redirect: 'follow'
+                        });
+                        const result = await response.json();
+                        if (!result.ok) throw new Error(result.message || result.error || '雲端匯入失敗');
+                        await fetchCloudBookings(false);
+                    } else {
+                        bookings.push(...validToImport);
+                        bookings = sortBookings(bookings);
+                        saveLocalBookings();
+                        renderAll();
+                    }
+                }
+
+                event.target.value = '';
+                closeBackupModal();
+                showToast(`匯入完成：成功匯入 ${validToImport.length} 筆，略過衝突/重複 ${skippedCount} 筆`, 'success');
+            } catch (err) {
+                console.error('匯入 JSON 失敗:', err);
+                showToast('匯入失敗：' + err.message, 'error');
+            }
+        };
+
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // ==========================================
+        // 9. 工具函式 (XSS防護與 Toast 通知)
+        // ==========================================
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        window.showToast = function(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bgClass = type === 'error'
+                ? 'bg-rose-600 text-white border-rose-700'
+                : 'bg-slate-800 text-white border-slate-700';
+            const iconName = type === 'error' ? 'alert-circle' : 'check-circle-2';
+
+            toast.className = `${bgClass} border px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium pointer-events-auto transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `
+                <i data-lucide="${iconName}" class="w-4 h-4 shrink-0 ${type === 'error' ? 'text-rose-200' : 'text-emerald-400'}"></i>
+                <span>${escapeHtml(message)}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        };
+
+        // 啟動應用程式
+        initStaticDropdowns();
+        initCloudSync();
+    </script>
+</body>
+</html>
