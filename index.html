@@ -542,145 +542,47 @@
                             <li>點擊右上角 <strong>「部署」→「新增部署作業」</strong>，類型選 <strong>「網頁應用程式」</strong>。</li>
                             <li>執行身分選 <strong>「我」</strong>，誰可以存取選 <strong>「所有人」</strong>，完成授權後複製產生的 <code class="bg-slate-100 px-1 rounded text-slate-800">exec</code> 網址貼回上方即可。</li>
                         </ol>
-                        <pre id="appsScriptCodeBlock" class="bg-slate-900 text-slate-100 p-3.5 rounded-xl text-[11px] font-mono overflow-x-auto max-h-52 custom-scrollbar leading-relaxed select-all">// 新竹市北區民富國民小學 115學年度資源班教室預約系統 - Google Apps Script 後端
-const SHEET_NAME = 'reservations';
-const HEADERS = ['id', 'date', 'room', 'periodId', 'periodName', 'periodTime', 'teacher', 'purpose', 'note', 'createdAt', 'status'];
-
-function getOrCreateSheet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(SHEET_NAME);
-  if (!sheet) {
-    sheet = ss.insertSheet(SHEET_NAME);
-    sheet.appendRow(HEADERS);
-    sheet.setFrozenRows(1);
-  } else if (sheet.getLastRow() === 0) {
-    sheet.appendRow(HEADERS);
-    sheet.setFrozenRows(1);
-  }
-  return sheet;
+                        <pre id="appsScriptCodeBlock" class="bg-slate-900 text-slate-100 p-3.5 rounded-xl text-[11px] font-mono overflow-x-auto max-h-52 custom-scrollbar leading-relaxed select-all">const BASE = {"A1":{"1":{"early":"四D數【馨】","p1":"六A數【霏】","p2":"六A國【萱】","p5":"一A國【慧】","p6":"一A數【欣】"},"2":{"p4":"六A數【霏】","p6":"六A國【萱】"},"3":{"early":"四D國【文】","p3":"六A數【霏】","p4":"六A國【萱】"},"4":{"early":"四D數【馨】","p4":"六A國【萱】","p5":"一A國【慧】","p6":"一A數【欣】"},"5":{"early":"四D國【文】","p1":"六A數【霏】","p5":"一A數【欣】","p6":"一A國【慧】","p7":"六A國【萱】"}},"A2":{"1":{"early":"五D數【宜】","p1":"四B數【馨】","p2":"四B國【文】","p5":"一B數【宜】","p6":"一B國【柏】"},"2":{"early":"五D國【民】","p2":"四B國【文】"},"3":{"early":"五D數【宜】","p1":"四B國【文】","p2":"四B數【馨】"},"4":{"early":"五D國【民】","p2":"四B數【馨】","p3":"四B國【文】","p5":"一B國【柏】","p6":"一B數【宜】"},"5":{"early":"五D數【宜】","p1":"四B數【馨】","p3":"四B國【文】","p5":"一B數【宜】","p6":"一B國【柏】"}},"B1":{"1":{"early":"三C數【民】","p1":"六B數【柏】","p2":"四A國【芸】","p5":"六B國【文】"},"2":{"early":"三C國【柏】","p2":"四A國【芸】","p4":"六B數【柏】","p5":"四A數【馨】","p7":"六B國【文】"},"3":{"early":"三C數【民】","p1":"四A數【馨】","p3":"六B國【文】","p4":"六B數【柏】"},"4":{"early":"三C國【柏】","p3":"四A數【馨】","p4":"六B國【文】","p7":"四A國【芸】"},"5":{"early":"三C數【民】","p1":"六B數【柏】","p2":"六B國【文】","p3":"四A國【芸】","p4":"四A數【馨】","p5":"三C國【柏】"}},"B2":{"1":{"early":"六C國【萱】","p1":"三A數【宜】","p2":"三A國【柏】","p5":"一C數【芸】","p6":"一C國【慧】","p7":"一C社技【萱】"},"2":{"early":"六C數【霏】","p1":"三A國【柏】","p2":"三A數【宜】"},"3":{"early":"六C國【萱】","p1":"三A國【柏】","p4":"四A國【芸】"},"4":{"early":"六C數【霏】","p1":"三A國【柏】","p2":"三A數【宜】","p5":"一C數【芸】","p6":"一C國【慧】"},"5":{"early":"六C數【霏】","p1":"三A數【宜】","p2":"三A國【柏】","p5":"課後班【民】","p6":"課後班【民】","p7":"課後班【民】"}},"C1":{"1":{"early":"四C數【欣】","p1":"三B數【民】","p2":"三B國【霏】","p5":"二A數【民】","p6":"二A數【民】","p7":"二A國【馨】"},"2":{"early":"四C國【文】","p1":"三B國【霏】","p2":"三B數【民】"},"3":{"early":"四C數【欣】","p1":"三B國【霏】","p2":"客語四縣腔【黃木源】"},"4":{"early":"四C國【文】","p1":"三B國【霏】","p2":"三B數【民】","p3":"客語四縣腔【黃玉琴】","p4":"客語四縣腔【黃玉琴】","p5":"二A國【馨】","p6":"二A數【民】","p7":"二A國【馨】"},"5":{"early":"四C數【欣】","p1":"三B數【民】","p2":"三B國【霏】","p5":"四C國【文】","p6":"五B數【芸】"}},"C2":{"1":{"early":"六D數【柏】","p4":"五B國【萱】","p5":"二B國【馨】","p6":"二B數【文】"},"2":{"early":"六D國【萱】","p5":"五B國【萱】","p6":"五B數【芸】"},"3":{"early":"六D數【柏】","p1":"五B國【萱】","p2":"五B數【芸】"},"4":{"early":"六D國【萱】","p3":"五B國【萱】","p4":"五B數【芸】","p5":"二B數【文】","p6":"二B國【馨】"},"5":{"p5":"二B國【馨】","p6":"二B數【文】"}},"D1":{"1":{"early":"三D國【慧】","p3":"客語四縣腔【吳貴芬】","p4":"五C國【慧】"},"2":{"early":"三D數【欣】","p4":"客語四縣腔【巫幼玲】","p5":"五C國【慧】","p6":"五C數【宜】"},"3":{"early":"三D國【慧】","p1":"五C國【慧】","p2":"五C數【宜】"},"4":{"early":"三D數【欣】","p1":"客語四縣腔【黃玉琴】","p2":"客語四縣腔【黃玉琴】","p3":"五C國【慧】","p4":"五C數【宜】"},"5":{"p3":"客語四縣腔【何沛涵】","p5":"五C國【慧】","p6":"五C數【宜】"}},"D2":{"1":{"p1":"客語四縣腔【吳貴芬】","p2":"客語四縣腔【吳貴芬】","p3":"五A國【慧】","p4":"客語四縣腔【吳貴芬】","p5":"客語四縣腔【吳貴芬】"},"2":{"early":"五E國【宜】","p1":"客語四縣腔【巫幼玲】","p2":"客語四縣腔【巫幼玲】","p3":"客語四縣腔【巫幼玲】","p4":"五A國【慧】","p5":"客語四縣腔【巫幼玲】","p6":"五A數【霏】"},"3":{"early":"五E數【芸】","p1":"客語四縣腔【黃木源】","p2":"五A數【霏】","p3":"五A國【慧】"},"4":{"early":"五E國【宜】","p2":"五A國【慧】","p4":"五A數【霏】","p5":"客語四縣腔【黃玉琴】","p6":"客語四縣腔【黃玉琴】"},"5":{"early":"五E數【芸】","p1":"客語四縣腔【何沛涵】","p2":"客語四縣腔【何沛涵】","p3":"五A國【慧】","p4":"客語四縣腔【何沛涵】","p5":"五B國【萱】","p6":"五A數【霏】"}},"知動教室":{"1":{},"2":{"early":"社技C【芸】"},"3":{"early":"職能治療","p1":"職能治療","p2":"職能治療","p3":"職能治療","p4":"職能治療"},"4":{"early":"社技B【芸】"},"5":{"early":"社技A【萱】"}}};
+const HEADERS = ['id','date','room','periodId','periodName','periodTime','teacher','purpose','note','createdAt','status'];
+const PERIOD_IDS = ['early','p1','p2','p3','p4','noon','p5','p6','p7','p8','p9'];
+const PROPS = () =&gt; PropertiesService.getScriptProperties();
+function setupUpgrade(){
+ const ss=SpreadsheetApp.getActiveSpreadsheet(); if(!ss) throw Error('請從原試算表開啟 Apps Script');
+ PROPS().setProperty('BOOKING_SHEET_ID',ss.getId());
+ if(!PROPS().getProperty('SCHEDULE_ADMIN_PASSWORD') || PROPS().getProperty('SCHEDULE_ADMIN_PASSWORD').length&lt;16) throw Error('請先在指令碼屬性設定至少16字元的 SCHEDULE_ADMIN_PASSWORD');
+ const lock=LockService.getScriptLock(); lock.waitLock(10000); try { reservations(); scheduleState(); } finally {lock.releaseLock();}
 }
-
-// 讀取所有有效 (status === 'active') 預約紀錄
-function doGet(e) {
-  try {
-    const sheet = getOrCreateSheet();
-    const lastRow = sheet.getLastRow();
-    const records = [];
-    if (lastRow > 1) {
-      const data = sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues();
-      data.forEach(row => {
-        const status = String(row[10] || 'active').trim();
-        if (status === 'active' && row[0]) {
-          // 格式化日期為 YYYY-MM-DD
-          let dateVal = row[1];
-          if (dateVal instanceof Date) {
-            dateVal = Utilities.formatDate(dateVal, Session.getScriptTimeZone(), 'yyyy-MM-dd');
-          }
-          records.push({
-            id: String(row[0]),
-            date: String(dateVal),
-            room: String(row[2]),
-            periodId: String(row[3]),
-            periodName: String(row[4]),
-            periodTime: String(row[5]),
-            teacher: String(row[6]),
-            purpose: String(row[7]),
-            note: String(row[8] || ''),
-            createdAt: String(row[9] || '')
-          });
-        }
-      });
-    }
-    return jsonResponse({ ok: true, records: records });
-  } catch (err) {
-    return jsonResponse({ ok: false, error: err.message });
-  }
-}
-
-// 新增或取消預約 (使用 LockService 防止多人同時搶約衝突)
-function doPost(e) {
-  const lock = LockService.getScriptLock();
-  try {
-    lock.waitLock(10000);
-    const payload = JSON.parse(e.postData.contents);
-    const sheet = getOrCreateSheet();
-
-    if (payload.action === 'create') {
-      const items = payload.items || [];
-      const lastRow = sheet.getLastRow();
-      const existing = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues() : [];
-
-      // 伺服器端再次檢查時段衝突
-      for (let i = 0; i < items.length; i++) {
-        const item = items[i];
-        const conflict = existing.find(row => {
-          let rowDate = row[1];
-          if (rowDate instanceof Date) {
-            rowDate = Utilities.formatDate(rowDate, Session.getScriptTimeZone(), 'yyyy-MM-dd');
-          }
-          return String(row[10] || 'active') === 'active' &&
-                 String(rowDate) === String(item.date) &&
-                 String(row[2]) === String(item.room) &&
-                 String(row[3]) === String(item.periodId);
-        });
-        if (conflict) {
-          return jsonResponse({
-            ok: false,
-            conflict: true,
-            message: `${item.room} ${item.periodName} 剛剛已被 ${conflict[6]} 老師預約！`
-          });
-        }
-      }
-
-      // 寫入新預約列
-      items.forEach(item => {
-        const id = item.id || ('res_' + new Date().getTime() + '_' + Math.random().toString(36).slice(2, 6));
-        sheet.appendRow([
-          id,
-          item.date,
-          item.room,
-          item.periodId,
-          item.periodName || '',
-          item.periodTime || '',
-          item.teacher,
-          item.purpose,
-          item.note || '',
-          item.createdAt || new Date().toISOString(),
-          'active'
-        ]);
-      });
-
-      return jsonResponse({ ok: true, count: items.length });
-
-    } else if (payload.action === 'cancel') {
-      const targetId = String(payload.id || '');
-      const lastRow = sheet.getLastRow();
-      if (lastRow > 1) {
-        const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
-        for (let r = 0; r < ids.length; r++) {
-          if (String(ids[r][0]) === targetId) {
-            // 將 status 欄位 (第11欄) 標記為 cancelled 保留紀錄
-            sheet.getRange(r + 2, 11).setValue('cancelled');
-            return jsonResponse({ ok: true });
-          }
-        }
-      }
-      return jsonResponse({ ok: false, error: '找不到指定的預約紀錄' });
-    }
-
-    return jsonResponse({ ok: false, error: '未知的操作類型' });
-  } catch (err) {
-    return jsonResponse({ ok: false, error: err.message });
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function jsonResponse(obj) {
-  return ContentService
-    .createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
-}</pre>
+function db(){const id=PROPS().getProperty('BOOKING_SHEET_ID'); if(!id) throw Error('請先執行 setupUpgrade'); return SpreadsheetApp.openById(id);}
+function reservations(){const sh=db().getSheetByName('reservations'); if(!sh || HEADERS.some((h,i)=&gt;sh.getRange(1,i+1).getDisplayValue()!==h)) throw Error('原 reservations 工作表或欄位不符，未修改資料'); return sh;}
+function records(){const sh=reservations(); if(sh.getLastRow()&lt;2)return [];return sh.getRange(2,1,sh.getLastRow()-1,11).getValues().map((r,i)=&gt;{let o={row:i+2};HEADERS.forEach((h,j)=&gt;o[h]=String(r[j]||''));o.date=r[1] instanceof Date?Utilities.formatDate(r[1],'Asia/Taipei','yyyy-MM-dd'):String(r[1]);o.status=o.status||'active';return o;}).filter(r=&gt;r.id);}
+function scheduleState(){let sh=db().getSheetByName('fixed_schedule');if(!sh){sh=db().insertSheet('fixed_schedule');sh.getRange(1,1,1,3).setValues([['revision','schedule_json','updatedAt']]);sh.getRange(2,1,1,3).setValues([[1,JSON.stringify(BASE),new Date()]]);sh.setFrozenRows(1);}const v=sh.getRange(2,1,1,3).getValues()[0];const schedule=JSON.parse(v[1]);if(!Number.isInteger(Number(v[0]))||Number(v[0])&lt;1)throw Error('課表版本無效');return {sh,revision:Number(v[0]),schedule};}
+function fixed(s,r){const d=new Date(r.date+'T12:00:00Z').getUTCDay();return s[r.room]?.[d]?.[r.periodId]||'';}
+function response(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);}
+function active(){return records().filter(r=&gt;r.status==='active');}
+function today(){return Utilities.formatDate(new Date(),'Asia/Taipei','yyyy-MM-dd');}
+function conflicts(s){return active().filter(r=&gt;r.date&gt;=today()&amp;&amp;fixed(s,r)).map(r=&gt;({date:r.date,room:r.room,periodId:r.periodId,course:fixed(s,r)}));}
+function doGet(){const l=LockService.getScriptLock();try{l.waitLock(10000);const s=scheduleState();return response({ok:true,records:active().map(({row,status,...r})=&gt;r),schedule:s.schedule,revision:s.revision,conflicts:conflicts(s.schedule)});}catch(e){return response({ok:false,error:e.message});}finally{if(l.hasLock())l.releaseLock();}}
+function admin(p){const secret=PROPS().getProperty('SCHEDULE_ADMIN_PASSWORD');if(!secret||secret.length&lt;16||typeof p.password!=='string'||p.password!==secret)throw Error('管理員密碼錯誤或未設定');}
+function validDate(s){return typeof s==='string'&amp;&amp;/^\d{4}-\d{2}-\d{2}$/.test(s)&amp;&amp;!isNaN(Date.parse(s))&amp;&amp;new Date(s+'T12:00:00Z').toISOString().slice(0,10)===s;}
+function safe(v){v=String(v||'');return /^[=+\-@]/.test(v)?"'"+v:v;}
+function doPost(e){const l=LockService.getScriptLock();try{l.waitLock(10000);const p=JSON.parse(e.postData.contents);const s=scheduleState();
+ if(p.action==='schedule_save'){
+  admin(p);if(p.revision!==s.revision)throw Error('課表已被其他管理員更新，請重新載入');
+  if(!Object.prototype.hasOwnProperty.call(BASE,p.room)||![1,2,3,4,5].includes(p.day)||!PERIOD_IDS.includes(p.periodId)||typeof p.course!=='string'||p.course.length&gt;80)throw Error('課表欄位無效');
+  const course=p.course.trim();if(course){const clash=active().filter(r=&gt;r.date&gt;=today()&amp;&amp;r.room===p.room&amp;&amp;r.periodId===p.periodId&amp;&amp;new Date(r.date+'T12:00:00Z').getUTCDay()===p.day);if(clash.length)throw Error('已有預約，請先協調：'+clash.map(r=&gt;r.date).join('、'));s.schedule[p.room][p.day][p.periodId]=course;}else delete s.schedule[p.room][p.day][p.periodId];
+  s.sh.getRange(2,1,1,3).setValues([[s.revision+1,JSON.stringify(s.schedule),new Date()]]);return response({ok:true});
+ }
+ if(p.action==='admin_check'){admin(p);return response({ok:true});}
+ const sh=reservations();const all=records();
+ if(p.action==='create'){
+  if(!Array.isArray(p.items)||!p.items.length||p.items.length&gt;500)throw Error('預約資料無效');const keys=new Set();const ids=new Set(all.map(r=&gt;r.id));
+  for(const r of p.items){if(!validDate(r.date)||!Object.prototype.hasOwnProperty.call(BASE,r.room)||!PERIOD_IDS.includes(r.periodId)||!['柏毅','欣儀','萭霏','瓊慧','宜瑄','靜文','詠馨','李芸','穎萱','心柔','方民'].includes(r.teacher)||!['開IEP會議','跟其他老師討論事情','社群','做測驗','和學生晤談','補課','其他'].includes(r.purpose)||!/^(res|imp)_[A-Za-z0-9_-]+$/.test(r.id)||ids.has(r.id))throw Error('預約欄位無效或ID重複');ids.add(r.id);const k=[r.date,r.room,r.periodId].join('|');if(keys.has(k)||fixed(s.schedule,r)||all.some(x=&gt;x.status==='active'&amp;&amp;x.date===r.date&amp;&amp;x.room===r.room&amp;&amp;x.periodId===r.periodId))return response({ok:false,conflict:true,message:'時段已有固定課程或預約'});keys.add(k);}
+  const rows=p.items.map(r=&gt;HEADERS.map(h=&gt;h==='status'?'active':safe(r[h])));sh.getRange(sh.getLastRow()+1,1,rows.length,11).setValues(rows);return response({ok:true,count:rows.length});
+ }
+ if(p.action==='cancel'){const r=all.find(x=&gt;x.id===p.id);if(!r)throw Error('找不到預約');sh.getRange(r.row,11).setValue('cancelled');return response({ok:true});}
+ throw Error('未知操作');
+}catch(e){return response({ok:false,error:e.message});}finally{if(l.hasLock())l.releaseLock();}}
+</pre>
                     </div>
                 </div>
             </div>
@@ -731,71 +633,7 @@ function jsonResponse(obj) {
         const WEEKDAY_SHORT = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
 
         // 固定原課表：結構為 FIXED_SCHEDULE[教室][星期(1=週一..5=週五)][節次id] = "課程名稱"
-        const FIXED_SCHEDULE = {
-            'A1': {
-                1: { early: '四D數【馨】', p1: '六A數【霏】', p2: '六A國【萱】', p4: '六數【霏】', p5: '一A國【慧】', p6: '一數【欣】' },
-                2: { p3: '六A數【霏】', p4: '六國【萱】', p6: '六國【萱】' },
-                3: { early: '四D國【文】', p1: '六A數【霏】' },
-                4: { early: '四D數【馨】', p4: '六國【萱】', p5: '一A國【慧】', p6: '一數【欣】' },
-                5: { early: '四國【文】', p5: '一數【欣】', p6: '一A國【慧】', p7: '六A國【萱】' }
-            },
-            'A2': {
-                1: { early: '五D數【宜】', p1: '四B數【馨】', p2: '四B國【文】', p3: '四B國【文】', p5: '一B數【宜】', p6: 'B國【柏】' },
-                2: { early: '五D國【民】', p2: '四B國【文】' },
-                3: { early: '五D數【宜】', p1: '四B國【文】', p2: '四B數【馨】', p5: '一B國【柏】', p6: '一B數【宜】' },
-                4: { early: '五D國【民】', p2: '四B數【馨】', p3: '四B國【文】' },
-                5: { early: '五D數【宜】', p1: '四B數【馨】', p5: '一B數【宜】', p6: 'B國【柏】' }
-            },
-            'B1': {
-                1: { early: '三C數【民】', p1: '六B數【柏】', p2: '四國【芸】', p4: '六B數【柏】', p5: '六B國【文】' },
-                2: { early: '三國【柏】', p2: '四國【芸】', p3: '六B國【文】', p4: '六B數【柏】', p5: '四A數【馨】', p7: '六B國【文】' },
-                3: { early: '三C數【民】', p1: '四A數【馨】', p3: '四A數【馨】', p4: '六B國【文】' },
-                4: { early: '三國【柏】', p1: '六B數【柏】', p2: '六B國【文】', p3: '四國【芸】', p4: '四數【馨】', p7: '四國【芸】' },
-                5: { early: '三C數【民】', p5: '三C國【柏】' }
-            },
-            'B2': {
-                1: { early: '六C國【萱】', p1: '三數【宜】', p2: '三國【柏】', p4: '四A國【芸】', p5: '一C數【芸】', p6: '一C國【慧】', p7: '一C社技【萱】' },
-                2: { early: '六數【霏】', p1: '三國【柏】', p2: '三數【宜】' },
-                3: { early: '六國【萱】', p1: '三國【柏】' },
-                4: { early: '六數【霏】', p1: '三國【柏】', p2: '三數【宜】', p5: '一C數【芸】', p6: '一C國【慧】' },
-                5: { early: '六C數【霏】', p1: '三數【宜】', p2: '三國【柏】', p5: '課後班【民】', p6: '課後班【民】', p7: '課後班【民】' }
-            },
-            'C1': {
-                1: { early: '四C數【欣】', p1: '三B數【民】', p2: '三國【霏】', p5: '二數【民】', p6: '二數【民】', p7: '二國【馨】' },
-                2: { early: '四國【文】', p1: '三B國【霏】', p2: '三B數【民】', p3: '客語四縣腔【黃玉琴】', p4: '客語四縣腔【黃玉琴】' },
-                3: { early: '四C數【欣】', p1: '三B國【霏】', p2: '客語四縣腔【黃木源】', p5: '二國【馨】', p6: '二數【民】', p7: '二國【馨】' },
-                4: { early: '四國【文】', p1: '三國【霏】', p2: '三B數【民】', p5: '四國【文】', p6: '五B數【芸】' },
-                5: { early: '四C數【欣】', p1: '三B數【民】', p2: '三B國【霏】' }
-            },
-            'C2': {
-                1: { early: '六D數【柏】', p1: '五B國【萱】', p2: '五B數【芸】', p5: '二B國【馨】', p6: '二B數【文】' },
-                2: { early: '六D國【萱】', p3: '五B國【萱】', p4: '五B國【萱】', p5: '五B國【萱】', p6: '五B數【芸】' },
-                3: { early: '六D數【柏】', p4: '五B數【芸】' },
-                4: { early: '六國【萱】', p5: '二B數【文】', p6: '二B國【馨】' },
-                5: { p5: '二B國【馨】', p6: '二B數【文】' }
-            },
-            'D1': {
-                1: { early: '三國【慧】', p1: '五C國【慧】', p2: '五C數【宜】', p3: '客語四縣腔【吳貴芬】', p4: '客語四縣腔【巫幼玲】', p5: '五C國【慧】', p6: '五C數【宜】' },
-                2: { early: '三D數【欣】', p1: '客語四縣腔【黃玉琴】', p2: '客語四縣腔【黃玉琴】' },
-                3: { early: '三國【慧】', p3: '五C國【慧】', p4: '五C數【宜】' },
-                4: { early: '三D數【欣】', p3: '客語四縣腔【何沛涵】', p5: '五C國【慧】', p6: '五C數【宜】' },
-                5: {}
-            },
-            'D2': {
-                1: { p1: '客語四縣腔【吳貴芬】', p2: '客語四縣腔【吳貴芬】', p3: '五A國【慧】', p4: '客語四縣腔【吳貴芬】', p5: '客語四縣腔【吳貴芬】' },
-                2: { early: '五國【宜】', p1: '客語四縣腔【巫幼玲】', p2: '客語四縣腔【巫幼玲】', p3: '客語四縣腔【巫幼玲】', p4: '五A國【慧】', p5: '客語四縣腔【巫幼玲】', p6: '五A數【霏】' },
-                3: { early: '五數【芸】', p1: '客語四縣腔【黃木源】', p2: '五A數【霏】', p3: '五A國【慧】' },
-                4: { early: '五國【宜】', p2: '五國【慧】', p4: '五A數【霏】', p5: '客語四縣腔【黃玉琴】', p6: '客語四縣腔【黃玉琴】' },
-                5: { early: '五E數【芸】', p1: '客語四縣腔【何沛涵】', p2: '客語四縣腔【何沛涵】', p4: '五國【慧】+客語四縣腔【何沛涵】', p5: '五B國【萱】', p6: '五A數【霏】' }
-            },
-            '知動教室': {
-                1: {},
-                2: { early: '社技C【芸】', p1: '職能治療', p2: '職能治療', p3: '職能治療', p4: '職能治療' },
-                3: { early: '職能治療' },
-                4: { early: '社技B【芸】' },
-                5: { early: '社技A【萱】' }
-            }
-        };
+        const FIXED_SCHEDULE = {"A1":{"1":{"early":"四D數【馨】","p1":"六A數【霏】","p2":"六A國【萱】","p5":"一A國【慧】","p6":"一A數【欣】"},"2":{"p4":"六A數【霏】","p6":"六A國【萱】"},"3":{"early":"四D國【文】","p3":"六A數【霏】","p4":"六A國【萱】"},"4":{"early":"四D數【馨】","p4":"六A國【萱】","p5":"一A國【慧】","p6":"一A數【欣】"},"5":{"early":"四D國【文】","p1":"六A數【霏】","p5":"一A數【欣】","p6":"一A國【慧】","p7":"六A國【萱】"}},"A2":{"1":{"early":"五D數【宜】","p1":"四B數【馨】","p2":"四B國【文】","p5":"一B數【宜】","p6":"一B國【柏】"},"2":{"early":"五D國【民】","p2":"四B國【文】"},"3":{"early":"五D數【宜】","p1":"四B國【文】","p2":"四B數【馨】"},"4":{"early":"五D國【民】","p2":"四B數【馨】","p3":"四B國【文】","p5":"一B國【柏】","p6":"一B數【宜】"},"5":{"early":"五D數【宜】","p1":"四B數【馨】","p3":"四B國【文】","p5":"一B數【宜】","p6":"一B國【柏】"}},"B1":{"1":{"early":"三C數【民】","p1":"六B數【柏】","p2":"四A國【芸】","p5":"六B國【文】"},"2":{"early":"三C國【柏】","p2":"四A國【芸】","p4":"六B數【柏】","p5":"四A數【馨】","p7":"六B國【文】"},"3":{"early":"三C數【民】","p1":"四A數【馨】","p3":"六B國【文】","p4":"六B數【柏】"},"4":{"early":"三C國【柏】","p3":"四A數【馨】","p4":"六B國【文】","p7":"四A國【芸】"},"5":{"early":"三C數【民】","p1":"六B數【柏】","p2":"六B國【文】","p3":"四A國【芸】","p4":"四A數【馨】","p5":"三C國【柏】"}},"B2":{"1":{"early":"六C國【萱】","p1":"三A數【宜】","p2":"三A國【柏】","p5":"一C數【芸】","p6":"一C國【慧】","p7":"一C社技【萱】"},"2":{"early":"六C數【霏】","p1":"三A國【柏】","p2":"三A數【宜】"},"3":{"early":"六C國【萱】","p1":"三A國【柏】","p4":"四A國【芸】"},"4":{"early":"六C數【霏】","p1":"三A國【柏】","p2":"三A數【宜】","p5":"一C數【芸】","p6":"一C國【慧】"},"5":{"early":"六C數【霏】","p1":"三A數【宜】","p2":"三A國【柏】","p5":"課後班【民】","p6":"課後班【民】","p7":"課後班【民】"}},"C1":{"1":{"early":"四C數【欣】","p1":"三B數【民】","p2":"三B國【霏】","p5":"二A數【民】","p6":"二A數【民】","p7":"二A國【馨】"},"2":{"early":"四C國【文】","p1":"三B國【霏】","p2":"三B數【民】"},"3":{"early":"四C數【欣】","p1":"三B國【霏】","p2":"客語四縣腔【黃木源】"},"4":{"early":"四C國【文】","p1":"三B國【霏】","p2":"三B數【民】","p3":"客語四縣腔【黃玉琴】","p4":"客語四縣腔【黃玉琴】","p5":"二A國【馨】","p6":"二A數【民】","p7":"二A國【馨】"},"5":{"early":"四C數【欣】","p1":"三B數【民】","p2":"三B國【霏】","p5":"四C國【文】","p6":"五B數【芸】"}},"C2":{"1":{"early":"六D數【柏】","p4":"五B國【萱】","p5":"二B國【馨】","p6":"二B數【文】"},"2":{"early":"六D國【萱】","p5":"五B國【萱】","p6":"五B數【芸】"},"3":{"early":"六D數【柏】","p1":"五B國【萱】","p2":"五B數【芸】"},"4":{"early":"六D國【萱】","p3":"五B國【萱】","p4":"五B數【芸】","p5":"二B數【文】","p6":"二B國【馨】"},"5":{"p5":"二B國【馨】","p6":"二B數【文】"}},"D1":{"1":{"early":"三D國【慧】","p3":"客語四縣腔【吳貴芬】","p4":"五C國【慧】"},"2":{"early":"三D數【欣】","p4":"客語四縣腔【巫幼玲】","p5":"五C國【慧】","p6":"五C數【宜】"},"3":{"early":"三D國【慧】","p1":"五C國【慧】","p2":"五C數【宜】"},"4":{"early":"三D數【欣】","p1":"客語四縣腔【黃玉琴】","p2":"客語四縣腔【黃玉琴】","p3":"五C國【慧】","p4":"五C數【宜】"},"5":{"p3":"客語四縣腔【何沛涵】","p5":"五C國【慧】","p6":"五C數【宜】"}},"D2":{"1":{"p1":"客語四縣腔【吳貴芬】","p2":"客語四縣腔【吳貴芬】","p3":"五A國【慧】","p4":"客語四縣腔【吳貴芬】","p5":"客語四縣腔【吳貴芬】"},"2":{"early":"五E國【宜】","p1":"客語四縣腔【巫幼玲】","p2":"客語四縣腔【巫幼玲】","p3":"客語四縣腔【巫幼玲】","p4":"五A國【慧】","p5":"客語四縣腔【巫幼玲】","p6":"五A數【霏】"},"3":{"early":"五E數【芸】","p1":"客語四縣腔【黃木源】","p2":"五A數【霏】","p3":"五A國【慧】"},"4":{"early":"五E國【宜】","p2":"五A國【慧】","p4":"五A數【霏】","p5":"客語四縣腔【黃玉琴】","p6":"客語四縣腔【黃玉琴】"},"5":{"early":"五E數【芸】","p1":"客語四縣腔【何沛涵】","p2":"客語四縣腔【何沛涵】","p3":"五A國【慧】","p4":"客語四縣腔【何沛涵】","p5":"五B國【萱】","p6":"五A數【霏】"}},"知動教室":{"1":{},"2":{"early":"社技C【芸】"},"3":{"early":"職能治療","p1":"職能治療","p2":"職能治療","p3":"職能治療","p4":"職能治療"},"4":{"early":"社技B【芸】"},"5":{"early":"社技A【萱】"}}};
 
         const PURPOSE_BADGE_STYLES = {
             '開IEP會議': 'bg-purple-100 text-purple-800 border-purple-300',
@@ -931,6 +769,7 @@ function jsonResponse(obj) {
                 const data = await res.json();
 
                 if (data && data.ok && Array.isArray(data.records)) {
+                    applyScheduleData(data);
                     bookings = sortBookings(data.records);
                     saveLocalBookings();
                     updateSyncBadge('online', '已連線 Google 試算表雲端');
@@ -1038,7 +877,7 @@ function jsonResponse(obj) {
                     const fixedCourse = getFixedCourse(selectedDate, room, period.id);
                     const booking = getExistingBooking(selectedDate, room, period.id);
 
-                    if (fixedCourse) {
+                    if (fixedCourse && !booking) {
                         td.innerHTML = `
                             <div class="w-full min-h-[62px] rounded-xl bg-slate-200/85 border border-slate-300/90 p-2 flex flex-col justify-center items-center text-center select-none relative group" title="固定原課表（不可預約）：${escapeHtml(fixedCourse)}">
                                 <div class="flex items-center gap-1 text-[10px] font-semibold text-slate-500 mb-0.5">
@@ -1049,6 +888,7 @@ function jsonResponse(obj) {
                             </div>
                         `;
                     } else if (booking) {
+                        if (fixedCourse) td.title = "固定課表衝突：" + fixedCourse;
                         const badgeStyle = PURPOSE_BADGE_STYLES[booking.purpose] || 'bg-sky-100 text-sky-800 border-sky-300';
                         td.innerHTML = `
                             <button type="button" onclick="openDetailModal('${escapeHtml(booking.id)}')" class="w-full min-h-[62px] rounded-xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-400/80 p-2 flex flex-col justify-center items-center text-center transition shadow-2xs cursor-pointer group">
@@ -1072,6 +912,7 @@ function jsonResponse(obj) {
                         `;
                     }
 
+                    if (fixedCourse && booking) { const warning = document.createElement("div"); warning.className = "text-xs text-rose-700 font-bold"; warning.textContent = "課表衝突：" + fixedCourse; td.append(warning); }
                     tr.appendChild(td);
                 });
 
@@ -1764,6 +1605,34 @@ function jsonResponse(obj) {
         // 啟動應用程式
         initStaticDropdowns();
         initCloudSync();
-    </script>
+    
+let scheduleRevision = 0;
+let scheduleConflicts = [];
+let adminPassword = '';
+let adminBusy = false;
+function setupScheduleAdmin(){
+ const nav=document.querySelector('header button[onclick="openBackupModal()"]');
+ if(!nav)throw Error('找不到導覽列');
+ const b=document.createElement('button');b.className=nav.className;b.textContent='固定課表管理';b.onclick=openScheduleAdmin;nav.before(b);
+ const el=document.createElement('dialog');el.id='scheduleAdmin';el.className='rounded-2xl shadow-xl border border-slate-200 p-0 w-[95vw] max-w-5xl max-h-[90vh] overflow-auto';
+ el.innerHTML=`<div class="bg-teal-700 text-white p-4 flex justify-between items-center"><strong>固定課表管理</strong><button id="saClose" type="button">關閉 ✕</button></div><div class="p-4 space-y-3"><p class="text-sm text-slate-600">選擇教室，點擊格子編輯每週固定課程；空白代表可預約。修改須由管理員驗證。</p><div class="flex flex-wrap gap-2"><input id="saPass" type="password" autocomplete="off" placeholder="管理員密碼" class="border rounded-lg p-2"><button id="saLogin" class="bg-teal-700 text-white rounded-lg px-3">驗證</button><select id="saRoom" class="border rounded-lg p-2"></select><button id="saRefresh" class="border rounded-lg px-3">重新同步</button></div><p id="saStatus" class="text-sm text-slate-600" role="status"></p><div id="saGrid" class="overflow-auto"></div><div id="saEdit" hidden class="border rounded-xl p-3 space-y-2"><strong id="saCell"></strong><input id="saCourse" maxlength="80" class="border rounded-lg p-2 w-full" placeholder="課程名稱"><div class="flex gap-2"><button id="saSave" class="bg-teal-700 text-white rounded-lg p-2">儲存課程</button><button id="saClear" class="border rounded-lg p-2 text-rose-700">設為空堂</button></div></div><div id="saConflicts" class="text-sm text-rose-700 whitespace-pre-wrap"></div></div>`;
+ document.body.append(el);const q=id=>document.getElementById(id);
+ for(const r of ROOMS){const o=document.createElement('option');o.value=r;o.textContent=r;q('saRoom').append(o);}
+ q('saClose').onclick=()=>el.close();el.addEventListener('close',()=>{adminPassword='';q('saPass').value='';q('saEdit').hidden=true;});
+ q('saLogin').onclick=async()=>{try{const p=q('saPass').value;await schedulePost({action:'admin_check',password:p});adminPassword=p;q('saPass').value='';q('saStatus').textContent='管理員驗證成功';}catch(e){adminPassword='';q('saStatus').textContent=e.message;}};
+ q('saRoom').onchange=()=>{q('saEdit').hidden=true;renderAdminGrid();};q('saRefresh').onclick=async()=>{await refreshScheduleAdmin();};
+ q('saSave').onclick=()=>saveAdminCell(false);q('saClear').onclick=()=>saveAdminCell(true);
+}
+let adminCell=null;
+async function schedulePost(payload){const r=await fetch(gasApiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload),redirect:'follow'});const d=await r.json();if(!d.ok)throw Error(d.error||d.message||'操作失敗');return d;}
+async function refreshScheduleAdmin(){const q=id=>document.getElementById(id);try{const r=await fetch(gasApiUrl+'?_t='+Date.now());const d=await r.json();if(!d.ok||!d.schedule||!Number.isInteger(d.revision))throw Error(d.error||'請先完成新版 Apps Script 部署');applyScheduleData(d);renderAll();renderAdminGrid();q('saStatus').textContent='已同步課表，版本 '+scheduleRevision;}catch(e){q('saStatus').textContent=e.message;}}
+function applyScheduleData(d){if(!d.schedule||!Number.isInteger(d.revision)||d.revision<scheduleRevision)return;for(const r of ROOMS){if(!d.schedule[r])throw Error('雲端課表缺少教室');}for(const r of ROOMS)FIXED_SCHEDULE[r]=d.schedule[r];scheduleRevision=d.revision;scheduleConflicts=Array.isArray(d.conflicts)?d.conflicts:[];const el=document.getElementById('scheduleConflictBanner');if(el){el.hidden=!scheduleConflicts.length;el.textContent=scheduleConflicts.length?'注意：有 '+scheduleConflicts.length+' 筆既有預約與固定課表衝突，請至預約清單或固定課表管理確認。':'';}}
+function openScheduleAdmin(){const q=id=>document.getElementById(id);q('scheduleAdmin').showModal();renderAdminGrid();refreshScheduleAdmin();}
+function renderAdminGrid(){const q=id=>document.getElementById(id);const room=q('saRoom').value;const table=document.createElement('table');table.className='w-full min-w-[600px] text-sm border-collapse';const head=table.insertRow();for(const name of ['節次','星期一','星期二','星期三','星期四','星期五']){const c=head.insertCell();c.className='bg-slate-100 p-2 font-bold border';c.textContent=name;}for(const p of PERIODS){const tr=table.insertRow();const title=tr.insertCell();title.className='border p-2';title.textContent=p.name+' '+p.time;for(let day=1;day<=5;day++){const td=tr.insertCell();td.className='border p-1';const b=document.createElement('button');const course=FIXED_SCHEDULE[room]?.[day]?.[p.id]||'';b.className='w-full min-h-[48px] rounded-lg p-2 '+(course?'bg-slate-200':'bg-emerald-50 text-emerald-700');b.textContent=course||'＋ 空堂';b.onclick=()=>{adminCell={room,day,periodId:p.id,revision:scheduleRevision};q('saCell').textContent=room+' 星期'+'一二三四五'[day-1]+' '+p.name;q('saCourse').value=course;q('saEdit').hidden=false;};td.append(b);}}q('saGrid').replaceChildren(table);q('saConflicts').textContent=scheduleConflicts.length?'既有預約衝突（未刪除）：\n'+scheduleConflicts.map(x=>x.date+' '+x.room+' '+x.periodId+' '+x.course).join('\n'):'';}
+async function saveAdminCell(clear){const q=id=>document.getElementById(id);if(adminBusy||!adminCell)return;if(!adminPassword){q('saStatus').textContent='請先驗證管理員密碼';return;}if(clear&&!confirm('確定將此節次設為空堂？'))return;adminBusy=true;q('saSave').disabled=q('saClear').disabled=true;try{await schedulePost({action:'schedule_save',...adminCell,course:clear?'':q('saCourse').value,password:adminPassword});q('saEdit').hidden=true;await refreshScheduleAdmin();await fetchCloudBookings(false);}catch(e){q('saStatus').textContent=e.message;}finally{adminBusy=false;q('saSave').disabled=q('saClear').disabled=false;}}
+function initScheduleAddon(){setupScheduleAdmin();const b=document.createElement('div');b.id='scheduleConflictBanner';b.hidden=true;b.className='bg-amber-50 border border-amber-300 rounded-xl p-3 text-amber-900';document.querySelector('main').prepend(b);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initScheduleAddon);else initScheduleAddon();
+
+</script>
 </body>
 </html>
