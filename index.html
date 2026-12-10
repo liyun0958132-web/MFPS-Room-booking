@@ -877,14 +877,145 @@ function jsonResponse(obj) {
         async function initCloudSync() {
             loadLocalBookings();
 
-            const urlParams = new URLSearchParams(window.location.search);
-            const paramApi = urlParams.get('api');
-            if (paramApi && paramApi.startsWith('https://script.google.com/')) {
-                gasApiUrl = paramApi.trim();
-                localStorage.setItem(STORAGE_KEY_GAS_URL, gasApiUrl);
-            } else {
-                gasApiUrl = (localStorage.getItem(STORAGE_KEY_GAS_URL) || '').trim();
-            }
+            // 新竹市北區民富國民小學 115學年度資源班教室預約系統 - Google Apps Script 後端
+const SHEET_NAME = 'reservations';
+const HEADERS = ['id', 'date', 'room', 'periodId', 'periodName', 'periodTime', 'teacher', 'purpose', 'note', 'createdAt', 'status'];
+
+function getOrCreateSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAME);
+    sheet.appendRow(HEADERS);
+    sheet.setFrozenRows(1);
+  } else if (sheet.getLastRow() === 0) {
+    sheet.appendRow(HEADERS);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+// 讀取所有有效 (status === 'active') 預約紀錄
+function doGet(e) {
+  try {
+    const sheet = getOrCreateSheet();
+    const lastRow = sheet.getLastRow();
+    const records = [];
+    if (lastRow > 1) {
+      const data = sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues();
+      data.forEach(row => {
+        const status = String(row[10] || 'active').trim();
+        if (status === 'active' && row[0]) {
+          // 格式化日期為 YYYY-MM-DD
+          let dateVal = row[1];
+          if (dateVal instanceof Date) {
+            dateVal = Utilities.formatDate(dateVal, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+          }
+          records.push({
+            id: String(row[0]),
+            date: String(dateVal),
+            room: String(row[2]),
+            periodId: String(row[3]),
+            periodName: String(row[4]),
+            periodTime: String(row[5]),
+            teacher: String(row[6]),
+            purpose: String(row[7]),
+            note: String(row[8] || ''),
+            createdAt: String(row[9] || '')
+          });
+        }
+      });
+    }
+    return jsonResponse({ ok: true, records: records });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: err.message });
+  }
+}
+
+// 新增或取消預約 (使用 LockService 防止多人同時搶約衝突)
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    const payload = JSON.parse(e.postData.contents);
+    const sheet = getOrCreateSheet();
+
+    if (payload.action === 'create') {
+      const items = payload.items || [];
+      const lastRow = sheet.getLastRow();
+      const existing = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues() : [];
+
+      // 伺服器端再次檢查時段衝突
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        const conflict = existing.find(row => {
+          let rowDate = row[1];
+          if (rowDate instanceof Date) {
+            rowDate = Utilities.formatDate(rowDate, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+          }
+          return String(row[10] || 'active') === 'active' &&
+                 String(rowDate) === String(item.date) &&
+                 String(row[2]) === String(item.room) &&
+                 String(row[3]) === String(item.periodId);
+        });
+        if (conflict) {
+          return jsonResponse({
+            ok: false,
+            conflict: true,
+            message: `${item.room} ${item.periodName} 剛剛已被 ${conflict[6]} 老師預約！`
+          });
+        }
+      }
+
+      // 寫入新預約列
+      items.forEach(item => {
+        const id = item.id || ('res_' + new Date().getTime() + '_' + Math.random().toString(36).slice(2, 6));
+        sheet.appendRow([
+          id,
+          item.date,
+          item.room,
+          item.periodId,
+          item.periodName || '',
+          item.periodTime || '',
+          item.teacher,
+          item.purpose,
+          item.note || '',
+          item.createdAt || new Date().toISOString(),
+          'active'
+        ]);
+      });
+
+      return jsonResponse({ ok: true, count: items.length });
+
+    } else if (payload.action === 'cancel') {
+      const targetId = String(payload.id || '');
+      const lastRow = sheet.getLastRow();
+      if (lastRow > 1) {
+        const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+        for (let r = 0; r < ids.length; r++) {
+          if (String(ids[r][0]) === targetId) {
+            // 將 status 欄位 (第11欄) 標記為 cancelled 保留紀錄
+            sheet.getRange(r + 2, 11).setValue('cancelled');
+            return jsonResponse({ ok: true });
+          }
+        }
+      }
+      return jsonResponse({ ok: false, error: '找不到指定的預約紀錄' });
+    }
+
+    return jsonResponse({ ok: false, error: '未知的操作類型' });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: err.message });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
 
             if (gasApiUrl) {
                 updateSyncBadge('syncing', '正在同步 Google 試算表...');
