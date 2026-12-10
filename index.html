@@ -362,7 +362,7 @@
                 <!-- 備註說明 -->
                 <div>
                     <label class="block text-sm font-bold text-slate-700 mb-1">6. 備註說明（選填）</label>
-                    <input type="text" id="formNote" placeholder="例如：五年級IEP會議、個別測驗、需使用投影機..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                    <input type="text" id="formNote" placeholder="請勿輸入學生姓名或其他敏感資料" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
                 </div>
 
                 <!-- 表單按鈕 -->
@@ -817,7 +817,7 @@ function jsonResponse(obj) {
         let selectedDate = getTodayStr();
         let activeTab = 'matrix';
         let currentDetailBookingId = null;
-        let gasApiUrl = '';
+        let gasApiUrl = "https://script.google.com/macros/s/AKfycbx_5m-LRbOalXNyadkbHGMPbH-6xs7fVpQRK5yVrFDpubTU1KPxtlWlCz1H8ns0Qd52/exec";
         let isSyncing = false;
 
         function getTodayStr() {
@@ -875,155 +875,11 @@ function jsonResponse(obj) {
 
         // 初始化雲端網址（優先讀取網址列 ?api= 參數，其次讀取 localStorage）
         async function initCloudSync() {
-            loadLocalBookings();
-
-            // 新竹市北區民富國民小學 115學年度資源班教室預約系統 - Google Apps Script 後端
-const SHEET_NAME = 'reservations';
-const HEADERS = ['id', 'date', 'room', 'periodId', 'periodName', 'periodTime', 'teacher', 'purpose', 'note', 'createdAt', 'status'];
-
-function getOrCreateSheet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(SHEET_NAME);
-  if (!sheet) {
-    sheet = ss.insertSheet(SHEET_NAME);
-    sheet.appendRow(HEADERS);
-    sheet.setFrozenRows(1);
-  } else if (sheet.getLastRow() === 0) {
-    sheet.appendRow(HEADERS);
-    sheet.setFrozenRows(1);
-  }
-  return sheet;
-}
-
-// 讀取所有有效 (status === 'active') 預約紀錄
-function doGet(e) {
-  try {
-    const sheet = getOrCreateSheet();
-    const lastRow = sheet.getLastRow();
-    const records = [];
-    if (lastRow > 1) {
-      const data = sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues();
-      data.forEach(row => {
-        const status = String(row[10] || 'active').trim();
-        if (status === 'active' && row[0]) {
-          // 格式化日期為 YYYY-MM-DD
-          let dateVal = row[1];
-          if (dateVal instanceof Date) {
-            dateVal = Utilities.formatDate(dateVal, Session.getScriptTimeZone(), 'yyyy-MM-dd');
-          }
-          records.push({
-            id: String(row[0]),
-            date: String(dateVal),
-            room: String(row[2]),
-            periodId: String(row[3]),
-            periodName: String(row[4]),
-            periodTime: String(row[5]),
-            teacher: String(row[6]),
-            purpose: String(row[7]),
-            note: String(row[8] || ''),
-            createdAt: String(row[9] || '')
-          });
-        }
-      });
-    }
-    return jsonResponse({ ok: true, records: records });
-  } catch (err) {
-    return jsonResponse({ ok: false, error: err.message });
-  }
-}
-
-// 新增或取消預約 (使用 LockService 防止多人同時搶約衝突)
-function doPost(e) {
-  const lock = LockService.getScriptLock();
-  try {
-    lock.waitLock(10000);
-    const payload = JSON.parse(e.postData.contents);
-    const sheet = getOrCreateSheet();
-
-    if (payload.action === 'create') {
-      const items = payload.items || [];
-      const lastRow = sheet.getLastRow();
-      const existing = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues() : [];
-
-      // 伺服器端再次檢查時段衝突
-      for (let i = 0; i < items.length; i++) {
-        const item = items[i];
-        const conflict = existing.find(row => {
-          let rowDate = row[1];
-          if (rowDate instanceof Date) {
-            rowDate = Utilities.formatDate(rowDate, Session.getScriptTimeZone(), 'yyyy-MM-dd');
-          }
-          return String(row[10] || 'active') === 'active' &&
-                 String(rowDate) === String(item.date) &&
-                 String(row[2]) === String(item.room) &&
-                 String(row[3]) === String(item.periodId);
-        });
-        if (conflict) {
-          return jsonResponse({
-            ok: false,
-            conflict: true,
-            message: `${item.room} ${item.periodName} 剛剛已被 ${conflict[6]} 老師預約！`
-          });
-        }
-      }
-
-      // 寫入新預約列
-      items.forEach(item => {
-        const id = item.id || ('res_' + new Date().getTime() + '_' + Math.random().toString(36).slice(2, 6));
-        sheet.appendRow([
-          id,
-          item.date,
-          item.room,
-          item.periodId,
-          item.periodName || '',
-          item.periodTime || '',
-          item.teacher,
-          item.purpose,
-          item.note || '',
-          item.createdAt || new Date().toISOString(),
-          'active'
-        ]);
-      });
-
-      return jsonResponse({ ok: true, count: items.length });
-
-    } else if (payload.action === 'cancel') {
-      const targetId = String(payload.id || '');
-      const lastRow = sheet.getLastRow();
-      if (lastRow > 1) {
-        const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
-        for (let r = 0; r < ids.length; r++) {
-          if (String(ids[r][0]) === targetId) {
-            // 將 status 欄位 (第11欄) 標記為 cancelled 保留紀錄
-            sheet.getRange(r + 2, 11).setValue('cancelled');
-            return jsonResponse({ ok: true });
-          }
-        }
-      }
-      return jsonResponse({ ok: false, error: '找不到指定的預約紀錄' });
-    }
-
-    return jsonResponse({ ok: false, error: '未知的操作類型' });
-  } catch (err) {
-    return jsonResponse({ ok: false, error: err.message });
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function jsonResponse(obj) {
-  return ContentService
-    .createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-            if (gasApiUrl) {
-                updateSyncBadge('syncing', '正在同步 Google 試算表...');
-                await fetchCloudBookings(false);
-            } else {
-                updateSyncBadge('local', '本機離線模式（點擊設定雲端）');
-                renderAll();
-            }
+            gasApiUrl = "https://script.google.com/macros/s/AKfycbx_5m-LRbOalXNyadkbHGMPbH-6xs7fVpQRK5yVrFDpubTU1KPxtlWlCz1H8ns0Qd52/exec";
+            bookings = [];
+            updateSyncBadge('syncing', '正在同步 Google 試算表...');
+            await fetchCloudBookings(false);
+            setInterval(() => fetchCloudBookings(false), 45000);
         }
 
         function updateSyncBadge(status, text) {
@@ -1090,7 +946,7 @@ function jsonResponse(obj) {
                 updateSyncBadge('error', '雲端連線失敗（點擊檢查設定）');
                 renderAll();
                 if (showSuccessToast) {
-                    showToast('無法連線至 Google 試算表，請檢查網址與部署權限', 'error');
+                    showToast('雲端讀取失敗：' + err.message, 'error');
                 }
             } finally {
                 isSyncing = false;
@@ -1597,7 +1453,7 @@ function jsonResponse(obj) {
             if (gasApiUrl) {
                 badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
                 badge.textContent = '已設定雲端試算表網址';
-                shareInput.value = `${baseUrl}?api=${encodeURIComponent(gasApiUrl)}`;
+                shareInput.value = baseUrl;
             } else {
                 badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
                 badge.textContent = '尚未設定雲端網址';
@@ -1616,13 +1472,15 @@ function jsonResponse(obj) {
                 return;
             }
 
+            if (inputVal !== "https://script.google.com/macros/s/AKfycbx_5m-LRbOalXNyadkbHGMPbH-6xs7fVpQRK5yVrFDpubTU1KPxtlWlCz1H8ns0Qd52/exec") { showToast('此共用版只能使用指定的雲端網址', 'error'); return; }
             gasApiUrl = inputVal;
             localStorage.setItem(STORAGE_KEY_GAS_URL, gasApiUrl);
             updateCloudModalStatus();
             await fetchCloudBookings(true);
         };
 
-        window.clearGasUrl = function() {
+        window.clearGasUrl = function() { showToast('此共用版固定使用雲端，不允許切回本機模式', 'error'); };
+        window.clearGasUrlLegacy = function() {
             gasApiUrl = '';
             localStorage.removeItem(STORAGE_KEY_GAS_URL);
             document.getElementById('gasUrlInput').value = '';
